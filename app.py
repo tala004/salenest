@@ -1,0 +1,168 @@
+"""SaleNest: create and run the Flask app.
+
+    flask --app app init-db         # create tables
+    flask --app app seed            # demo data (see seed.py)
+    flask --app app create-admin    # make an admin account
+    flask --app app run --debug
+"""
+import os
+
+import click
+from flask import (Flask, abort, flash, redirect, render_template, request,
+                   send_from_directory, session, url_for)
+from flask_wtf.csrf import CSRFError
+from markupsafe import Markup
+from werkzeug.exceptions import RequestEntityTooLarge
+
+from choices import CURRENCY_SYMBOLS
+from config import Config
+from extensions import csrf, db, login_manager
+from i18n import get_lang, has_key, load_translations, translate
+
+
+def create_app(config_class=Config):
+    app = Flask(__name__)
+    app.config.from_object(config_class)
+    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+
+    db.init_app(app)
+    login_manager.init_app(app)
+    csrf.init_app(app)
+    load_translations()
+
+    from models import User
+
+    @login_manager.user_loader
+    def load_user(user_id):
+        user = db.session.get(User, int(user_id))
+        return user if user and user.is_active else None   # disabled => logged out
+
+    from routes import admin, auth, products, reports, sellers
+    for module in (auth, products, sellers, reports, admin):
+        app.register_blueprint(module.bp)
+
+    register_template_helpers(app)
+    register_pages(app)
+    register_errors(app)
+    register_cli(app)
+    return app
+
+
+def register_template_helpers(app):
+    @app.context_processor
+    def inject():
+        lang = get_lang()
+
+        def t(key, **kwargs):
+            return translate(key, lang, **kwargs)
+
+        def t_err(key):
+            """Form errors are translation keys; anything else gets a generic message."""
+            return translate(key, lang) if has_key(key) else translate("err.invalid", lang)
+
+        def url_with(**changes):
+            """Current URL with some query args changed (None/'' removes them)."""
+            args = request.args.to_dict()
+            for k, v in changes.items():
+                if v in (None, ""):
+                    args.pop(k, None)
+                else:
+                    args[k] = v
+            return url_for(request.endpoint, **(request.view_args or {}), **args)
+
+        return {
+            "t": t, "t_err": t_err, "lang": lang,
+            "dir": "rtl" if lang == "ar" else "ltr",
+            "currency_symbols": CURRENCY_SYMBOLS, "url_with": url_with,
+        }
+
+    @app.template_filter("date")
+    def format_date(value):
+        # <bdi dir=ltr> keeps the date readable inside Arabic sentences.
+        return Markup(f'<bdi dir="ltr">{value:%Y-%m-%d}</bdi>') if value else ""
+
+
+def register_pages(app):
+    @app.route("/lang/<code>")
+    def set_language(code):
+        if code in app.config["LANGUAGES"]:
+            session["lang"] = code
+        target = request.referrer or url_for("products.index")
+        if not target.startswith(request.host_url):
+            target = url_for("products.index")
+        return redirect(target)
+
+    @app.route("/media/<path:filename>")
+    def media(filename):
+        response = send_from_directory(app.config["UPLOAD_FOLDER"], filename)
+        response.headers["Cache-Control"] = "public, max-age=2592000"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
+
+    @app.route("/terms")
+    def terms():
+        return render_template("pages/terms.html")
+
+    @app.route("/safety")
+    def safety():
+        return render_template("pages/safety.html")
+
+    @app.after_request
+    def security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        return response
+
+
+def register_errors(app):
+    def page(code):
+        return render_template("errors/error.html", code=code), code
+
+    for code in (400, 403, 404, 500):
+        app.register_error_handler(code, lambda e, c=code: page(c))
+
+    @app.errorhandler(RequestEntityTooLarge)
+    def too_large(e):
+        flash("err.image_size", "error")
+        return redirect(request.referrer or url_for("products.index"))
+
+    @app.errorhandler(CSRFError)
+    def csrf_error(e):
+        flash("err.csrf", "error")
+        return redirect(request.referrer or url_for("products.index"))
+
+
+def register_cli(app):
+    @app.cli.command("init-db")
+    def init_db():
+        """Create all tables."""
+        db.create_all()
+        click.echo("Tables created.")
+
+    @app.cli.command("seed")
+    @click.option("--reset", is_flag=True, help="Drop everything first.")
+    def seed_cmd(reset):
+        """Load demo categories, sellers, an admin and products."""
+        from seed import run_seed
+        run_seed(reset=reset)
+
+    @app.cli.command("create-admin")
+    @click.option("--email", prompt=True)
+    @click.option("--name", prompt=True, default="Admin")
+    @click.password_option()
+    def create_admin(email, name, password):
+        from models import User
+        email = email.strip().lower()
+        user = User.query.filter_by(email=email).first() or User(email=email, city="other")
+        user.name, user.role, user.is_active = name, "admin", True
+        user.set_password(password)
+        db.session.add(user)
+        db.session.commit()
+        click.echo(f"Admin ready: {email}")
+
+
+app = create_app()
+
+if __name__ == "__main__":
+    app.run(debug=True)

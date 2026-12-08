@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('nav.admin') }}{% endblock %}
+{% block content %}
+<h1>{{ t('nav.admin') }}</h1>
+{% include 'admin/_nav.html' %}
+<ul class="stats">
+  <li class="card stat"><span class="stat-num">{{ stats.open_reports }}</span><span class="muted">{{ t('admin.open_reports') }}</span></li>
+  <li class="card stat"><span class="stat-num">{{ stats.sellers }}</span><span class="muted">{{ t('admin.sellers') }}</span></li>
+  <li class="card stat"><span class="stat-num">{{ stats.available }}/{{ stats.products }}</span><span class="muted">{{ t('admin.available_total') }}</span></li>
+  <li class="card stat"><span class="stat-num">{{ stats.hidden }}</span><span class="muted">{{ t('status.hidden') }}</span></li>
+  <li class="card stat"><span class="stat-num">{{ stats.contacts }}</span><span class="muted">{{ t('admin.contact_clicks') }}</span></li>
+</ul>
+
+<section class="section">
+  <div class="section-head"><h2>{{ t('admin.latest_reports') }}</h2><a href="{{ url_for('admin.reports') }}">{{ t('home.see_all') }} ›</a></div>
+  {% if recent %}
+    <ul class="listing-rows">
+      {% for r in recent %}
+        <li class="card listing-row">
+          <div class="listing-body">
+            <a class="listing-title" dir="auto" href="{{ url_for('products.detail', product_id=r.product_id) }}">{{ r.product.title }}</a>
+            <div class="small"><span class="badge badge-report-{{ r.status }}">{{ t('report.status.' ~ r.status) }}</span> · {{ t('report.reason.' ~ r.reason) }} · {{ r.created_at|date }}</div>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty-state"><p class="muted">{{ t('admin.no_reports') }}</p></div>
+  {% endif %}
+</section>
+{% endblock %}

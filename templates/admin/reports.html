@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import pager with context %}
+{% block title %}{{ t('admin.reports') }}{% endblock %}
+{% block content %}
+<h1>{{ t('admin.reports') }}</h1>
+{% include 'admin/_nav.html' %}
+
+<nav class="tabs" aria-label="{{ t('filters.title') }}">
+  <a class="chip {{ 'chip-active' if status == 'open' }}" href="{{ url_for('admin.reports', status='open') }}">{{ t('admin.open') }}</a>
+  {% for s in statuses %}
+    <a class="chip {{ 'chip-active' if status == s }}" href="{{ url_for('admin.reports', status=s) }}">{{ t('report.status.' ~ s) }}</a>
+  {% endfor %}
+  <a class="chip {{ 'chip-active' if status == 'all' }}" href="{{ url_for('admin.reports', status='all') }}">{{ t('filters.all') }}</a>
+</nav>
+
+{% if reports %}
+  <ul class="listing-rows">
+    {% for r in reports %}
+      <li class="card report-row">
+        <div class="report-head">
+          <a class="listing-title" dir="auto" href="{{ url_for('products.detail', product_id=r.product_id) }}">{{ r.product.title }}</a>
+          <span class="badge badge-report-{{ r.status }}">{{ t('report.status.' ~ r.status) }}</span>
+          {% if r.product.status == 'hidden' %}<span class="badge badge-hidden">{{ t('status.hidden') }}</span>{% endif %}
+        </div>
+        <p class="small"><strong>{{ t('report.reason.' ~ r.reason) }}</strong> · {{ r.created_at|date }} · {{ t('admin.seller') }}:
+          <a href="{{ url_for('admin.users', q=r.product.seller.email) }}">{{ r.product.seller.name }}</a></p>
+        {% if r.details %}<p class="report-details" dir="auto">{{ r.details }}</p>{% endif %}
+        {% if r.reviewer %}<p class="muted small">{{ t('admin.reviewed_by', name=r.reviewer.name) }} {{ r.reviewed_at|date }}</p>{% endif %}
+
+        <div class="report-actions">
+          <form method="post" action="{{ url_for('admin.report_status', report_id=r.id) }}" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label class="sr-only" for="st-{{ r.id }}">{{ t('admin.change_status') }}</label>
+            <select id="st-{{ r.id }}" name="status">
+              {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if r.status == s }}>{{ t('report.status.' ~ s) }}</option>{% endfor %}
+            </select>
+            <button class="btn btn-ghost btn-sm" type="submit">{{ t('admin.change_status') }}</button>
+          </form>
+          {% if r.product.status != 'hidden' %}
+            <details class="hide-box">
+              <summary class="btn btn-danger-ghost btn-sm">{{ t('admin.hide') }}</summary>
+              <form method="post" action="{{ url_for('admin.hide_product', product_id=r.product_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label for="hr-{{ r.id }}" class="small">{{ t('admin.public_reason') }}</label>
+                <select id="hr-{{ r.id }}" name="reason">
+                  {% for value, label in hide_form.reason.choices %}<option value="{{ value }}" {{ 'selected' if value == r.reason }}>{{ label }}</option>{% endfor %}
+                </select>
+                <label for="hn-{{ r.id }}" class="small">{{ t('admin.internal_note') }}</label>
+                <textarea id="hn-{{ r.id }}" name="note" rows="2" maxlength="1000"></textarea>
+                <button class="btn btn-danger btn-sm" type="submit">{{ t('admin.hide_confirm') }}</button>
+              </form>
+            </details>
+          {% else %}
+            <form method="post" action="{{ url_for('admin.unhide_product', product_id=r.product_id) }}" class="inline-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-ghost btn-sm" type="submit">{{ t('admin.unhide') }}</button>
+            </form>
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+  {{ pager(pagination) }}
+{% else %}
+  <div class="empty-state"><p class="muted">{{ t('admin.no_reports') }}</p></div>
+{% endif %}
+{% endblock %}

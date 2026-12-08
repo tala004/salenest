@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import pager with context %}
+{% block title %}{{ t('admin.users') }}{% endblock %}
+{% block content %}
+<h1>{{ t('admin.users') }}</h1>
+{% include 'admin/_nav.html' %}
+
+<form method="get" class="admin-search">
+  <label class="sr-only" for="uq">{{ t('search.label') }}</label>
+  <input id="uq" type="search" name="q" value="{{ q }}" placeholder="{{ t('admin.user_search') }}">
+  <button class="btn btn-primary btn-sm" type="submit">{{ t('search.button') }}</button>
+</form>
+
+<div class="table-wrap">
+<table class="table">
+  <thead><tr>
+    <th scope="col">{{ t('auth.name') }}</th><th scope="col">{{ t('auth.email') }}</th>
+    <th scope="col">{{ t('admin.role') }}</th><th scope="col">{{ t('admin.products') }}</th>
+    <th scope="col">{{ t('status.hidden') }}</th><th scope="col">{{ t('admin.status') }}</th>
+    <th scope="col">{{ t('admin.actions') }}</th>
+  </tr></thead>
+  <tbody>
+  {% for u in users %}
+    <tr>
+      <td>{% if u.role == 'seller' and u.is_active %}<a href="{{ url_for('sellers.profile', user_id=u.id) }}">{{ u.name }}</a>{% else %}{{ u.name }}{% endif %}</td>
+      <td dir="ltr">{{ u.email }}</td>
+      <td>{{ t('role.' ~ u.role) }}</td>
+      <td>{{ product_counts.get(u.id, 0) }}</td>
+      <td>{{ hidden_counts.get(u.id, 0) }}</td>
+      <td><span class="badge {{ 'badge-status-available' if u.is_active else 'badge-status-hidden' }}">{{ t('admin.active') if u.is_active else t('admin.disabled') }}</span></td>
+      <td>
+        {% if not u.is_admin %}
+          <form method="post" action="{{ url_for('admin.toggle_user', user_id=u.id) }}" class="inline-form" {% if u.is_active %}data-confirm="{{ t('admin.confirm_disable') }}"{% endif %}>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm {{ 'btn-danger-ghost' if u.is_active else 'btn-ghost' }}" type="submit">{{ t('admin.disable') if u.is_active else t('admin.enable') }}</button>
+          </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{{ pager(pagination) }}
+{% endblock %}

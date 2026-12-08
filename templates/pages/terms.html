@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('nav.terms') }}{% endblock %}
+{% block content %}
+<article class="prose card">
+  <h1>{{ t('terms.title') }}</h1>
+  <p class="muted">{{ t('terms.intro') }}</p>
+  <ol>
+    {% for i in range(1, 7) %}<li>{{ t('terms.item' ~ i) }}</li>{% endfor %}
+  </ol>
+</article>
+{% endblock %}

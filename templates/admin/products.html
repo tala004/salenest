@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import pager, price with context %}
+{% block title %}{{ t('admin.products') }}{% endblock %}
+{% block content %}
+<h1>{{ t('admin.products') }}</h1>
+{% include 'admin/_nav.html' %}
+
+<form method="get" class="admin-search">
+  <label class="sr-only" for="aq">{{ t('search.label') }}</label>
+  <input id="aq" type="search" name="q" value="{{ q }}" placeholder="{{ t('search.placeholder') }}">
+  <select name="status" aria-label="{{ t('filters.availability') }}">
+    <option value="">{{ t('filters.all') }}</option>
+    {% for s in ['available', 'sold', 'hidden'] %}<option value="{{ s }}" {{ 'selected' if status == s }}>{{ t('status.' ~ s) }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-primary btn-sm" type="submit">{{ t('search.button') }}</button>
+</form>
+
+<div class="table-wrap">
+<table class="table">
+  <thead><tr>
+    <th scope="col">{{ t('product.title') }}</th><th scope="col">{{ t('admin.seller') }}</th>
+    <th scope="col">{{ t('product.price') }}</th><th scope="col">{{ t('admin.status') }}</th>
+    <th scope="col">{{ t('admin.reports') }}</th><th scope="col">{{ t('admin.actions') }}</th>
+  </tr></thead>
+  <tbody>
+  {% for p in products %}
+    <tr>
+      <td><a href="{{ url_for('products.detail', product_id=p.id) }}">{{ p.title }}</a></td>
+      <td>{{ p.seller.name }}</td>
+      <td>{{ price(p) }}</td>
+      <td><span class="badge badge-status-{{ p.status }}">{{ t('status.' ~ p.status) }}</span>
+        {% if p.status == 'hidden' and p.hidden_note %}<div class="muted small">{{ p.hidden_note }}</div>{% endif %}</td>
+      <td>{{ report_counts.get(p.id, 0) }}</td>
+      <td>
+        {% if p.status == 'hidden' %}
+          <form method="post" action="{{ url_for('admin.unhide_product', product_id=p.id) }}" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-ghost btn-sm" type="submit">{{ t('admin.unhide') }}</button>
+          </form>
+        {% else %}
+          <details class="hide-box">
+            <summary class="btn btn-danger-ghost btn-sm">{{ t('admin.hide') }}</summary>
+            <form method="post" action="{{ url_for('admin.hide_product', product_id=p.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <label for="hr-{{ p.id }}" class="small">{{ t('admin.public_reason') }}</label>
+              <select id="hr-{{ p.id }}" name="reason">
+                {% for value, label in hide_form.reason.choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+              </select>
+              <label for="hn-{{ p.id }}" class="small">{{ t('admin.internal_note') }}</label>
+              <textarea id="hn-{{ p.id }}" name="note" rows="2" maxlength="1000"></textarea>
+              <button class="btn btn-danger btn-sm" type="submit">{{ t('admin.hide_confirm') }}</button>
+            </form>
+          </details>
+        {% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="center muted">{{ t('browse.empty_title') }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{{ pager(pagination) }}
+{% endblock %}

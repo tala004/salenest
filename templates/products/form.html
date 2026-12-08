@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import field, field_errors with context %}
+{% block title %}{{ t('product.edit_title') if product else t('product.new_title') }}{% endblock %}
+{% block content %}
+<div class="form-page">
+  <h1>{{ t('product.edit_title') if product else t('product.new_title') }}</h1>
+  <p class="muted">{{ t('form.required_note') }}</p>
+
+  <form method="post" enctype="multipart/form-data" class="card form-card" novalidate>
+    {{ form.csrf_token }}
+
+    <fieldset class="field photos-field {{ 'has-error' if form.photos.errors }}">
+      <legend>{{ t('product.photos') }} <span class="req" aria-hidden="true">*</span></legend>
+      <p class="hint" id="photos-hint">{{ t('product.photos_hint', n=config.MAX_IMAGES_PER_PRODUCT) }}</p>
+
+      {% if product and product.images %}
+        <ul class="existing-photos">
+          {% for img in product.images %}
+            <li class="existing-photo">
+              <img src="{{ url_for('media', filename='thumb_' ~ img.filename) }}" alt="" width="120" height="90">
+              <label class="small">{{ t('product.photo_order') }}
+                <input type="number" name="order_{{ img.id }}" value="{{ loop.index }}" min="1" max="{{ config.MAX_IMAGES_PER_PRODUCT }}" class="order-input">
+              </label>
+              <label class="small check-inline"><input type="checkbox" name="delete_{{ img.id }}" value="1"> {{ t('action.delete') }}</label>
+            </li>
+          {% endfor %}
+        </ul>
+        <p class="hint">{{ t('product.photo_order_hint') }}</p>
+      {% endif %}
+
+      <label for="photos" class="file-drop">
+        <span>📷 {{ t('product.add_photos') }}</span>
+        {{ form.photos(accept="image/jpeg,image/png,image/webp", multiple=True, **{'aria-describedby': 'photos-hint', 'data-max': config.MAX_IMAGES_PER_PRODUCT - (product.images|length if product else 0)}) }}
+      </label>
+      <ol class="photo-previews" data-previews aria-live="polite"></ol>
+      {{ field_errors(form.photos) }}
+    </fieldset>
+
+    {{ field(form.title, t('product.title'), t('product.title_hint'), required=True) }}
+
+    <div class="grid-2">
+      {{ field(form.category_id, t('product.category'), required=True) }}
+      {{ field(form.condition, t('product.condition'), required=True) }}
+    </div>
+
+    <div class="grid-2">
+      {{ field(form.price, t('product.price'), required=True) }}
+      {{ field(form.currency, t('product.currency'), required=True) }}
+    </div>
+
+    <fieldset class="field">
+      <legend>{{ t('product.price_type') }}</legend>
+      <div class="radio-row">
+        {% for sub in form.price_type %}<label class="radio">{{ sub() }} {{ sub.label.text }}</label>{% endfor %}
+      </div>
+    </fieldset>
+
+    <div class="grid-2">
+      {{ field(form.city, t('product.city'), required=True) }}
+      {{ field(form.delivery_option, t('product.delivery'), t('product.delivery_hint')) }}
+    </div>
+
+    {{ field(form.description, t('product.description'), t('product.description_hint'), required=True) }}
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{{ t('action.save') if product else t('action.publish') }}</button>
+      <a class="btn btn-ghost" href="{{ url_for('sellers.dashboard') }}">{{ t('action.cancel') }}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import price, status_badge with context %}
+{% block title %}{{ t('nav.dashboard') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ t('dashboard.title', name=current_user.name) }}</h1>
+    <p class="muted">
+      <a href="{{ url_for('sellers.profile', user_id=current_user.id) }}">{{ t('dashboard.my_page') }}</a> ·
+      <a href="{{ url_for('sellers.edit_profile') }}">{{ t('dashboard.edit_profile') }}</a>
+    </p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('products.new') }}">+ {{ t('nav.add_product') }}</a>
+</div>
+
+{% if profile_incomplete %}
+  <div class="alert alert-warning">{{ t('dashboard.profile_incomplete') }} <a href="{{ url_for('sellers.edit_profile') }}">{{ t('dashboard.edit_profile') }}</a></div>
+{% endif %}
+
+<ul class="stats">
+  <li class="card stat"><span class="stat-num">{{ counts.available }}</span><span class="muted">{{ t('status.available') }}</span></li>
+  <li class="card stat"><span class="stat-num">{{ counts.sold }}</span><span class="muted">{{ t('status.sold') }}</span></li>
+  <li class="card stat"><span class="stat-num">{{ counts.hidden }}</span><span class="muted">{{ t('status.hidden') }}</span></li>
+</ul>
+
+{% if products %}
+  <ul class="listing-rows">
+    {% for p in products %}
+      <li class="card listing-row {{ 'is-hidden' if p.status == 'hidden' }}">
+        <a href="{{ url_for('products.detail', product_id=p.id) }}" class="listing-thumb">
+          {% if p.main_image %}<img src="{{ url_for('media', filename='thumb_' ~ p.main_image.filename) }}" alt="" width="96" height="72" loading="lazy">{% endif %}
+        </a>
+        <div class="listing-body">
+          <a class="listing-title" dir="auto" href="{{ url_for('products.detail', product_id=p.id) }}"> {{ p.title }}</a>
+          <div class="small">{{ price(p) }} · <span class="badge badge-status-{{ p.status }}">{{ t('status.' ~ p.status) }}</span></div>
+          <div class="muted small">👁 {{ t('dashboard.views', n=p.views) }} · 💬 {{ t('dashboard.contacts', n=contacts.get(p.id, 0)) }} · {{ p.created_at|date }}</div>
+          {% if p.status == 'hidden' %}
+            <p class="hidden-msg small">{{ t('dashboard.hidden_msg') }} {{ t('report.reason.' ~ p.hidden_reason) if p.hidden_reason }}</p>
+          {% endif %}
+        </div>
+        <div class="listing-actions">
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('products.edit', product_id=p.id) }}">{{ t('action.edit') }}</a>
+          {% if p.status != 'hidden' %}
+            <form method="post" action="{{ url_for('products.mark_sold', product_id=p.id) }}" class="inline-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-ghost btn-sm" type="submit">{{ t('action.mark_available') if p.status == 'sold' else t('action.mark_sold') }}</button>
+            </form>
+          {% endif %}
+          <form method="post" action="{{ url_for('products.delete', product_id=p.id) }}" class="inline-form" data-confirm="{{ t('action.confirm_delete') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-danger-ghost btn-sm" type="submit">{{ t('action.delete') }}</button>
+          </form>
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="empty-state">
+    <h2>{{ t('dashboard.empty_title') }}</h2>
+    <p class="muted">{{ t('dashboard.empty_text') }}</p>
+    <a class="btn btn-primary" href="{{ url_for('products.new') }}">+ {{ t('nav.add_product') }}</a>
+  </div>
+{% endif %}
+{% endblock %}

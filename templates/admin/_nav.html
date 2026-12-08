@@ -1,0 +1,6 @@
+<nav class="admin-nav" aria-label="{{ t('nav.admin') }}">
+  <a href="{{ url_for('admin.index') }}" {{ 'aria-current=page' if request.endpoint == 'admin.index' }}>{{ t('admin.overview') }}</a>
+  <a href="{{ url_for('admin.reports') }}" {{ 'aria-current=page' if request.endpoint == 'admin.reports' }}>{{ t('admin.reports') }}</a>
+  <a href="{{ url_for('admin.products') }}" {{ 'aria-current=page' if request.endpoint == 'admin.products' }}>{{ t('admin.products') }}</a>
+  <a href="{{ url_for('admin.users') }}" {{ 'aria-current=page' if request.endpoint == 'admin.users' }}>{{ t('admin.users') }}</a>
+</nav>

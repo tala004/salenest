@@ -1,0 +1,64 @@
+/* SaleNest theme — palette «واحة الثقة».
+   Every colour is a variable; dark mode switches with <html data-theme="dark">. */
+:root {
+  --bg: #F3EEE8;            /* warm ivory page background */
+  --card: #FFFFFF;          /* product cards and forms */
+  --surface-2: #FAF7F3;     /* filter panel, quiet sections */
+  --border: #E4DCD2;        /* dividers and field borders */
+
+  --primary: #17645F;       /* the only interactive colour: buttons, links, prices */
+  --primary-hover: #12504C;
+  --primary-soft: #E3EFEC;  /* light tinted backgrounds, image placeholders */
+  --on-primary: #FFFFFF;
+
+  --accent: #FF6845;        /* coral: badges and alerts, as background only */
+  --on-accent: #1E2A28;
+  --accent-text: #B8401F;   /* when coral must be text */
+
+  --text: #1E2A28;
+  --text-muted: #5B6B68;
+
+  --whatsapp: #25D366;
+  --on-whatsapp: #0B2E1A;
+  --sold: #6B7280;
+  --on-sold: #FFFFFF;
+  --success: #166534;
+  --error: #B91C1C;
+  --warning: #B45309;
+
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 2px rgba(30, 42, 40, .06), 0 2px 8px rgba(30, 42, 40, .06);
+  --focus: 0 0 0 3px rgba(23, 100, 95, .45);
+
+  --font: "Cairo", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg: #0F1A19;
+  --card: #18262A;
+  --surface-2: #1F3134;
+  --border: #2C3F40;
+
+  --primary: #4FB3A9;
+  --primary-hover: #6CC7BE;
+  --primary-soft: #1F3A38;
+  --on-primary: #0F1A19;
+
+  --accent: #FF7A5C;
+  --on-accent: #0F1A19;
+  --accent-text: #FF8F75;
+
+  --text: #EDE7DF;
+  --text-muted: #9FB3AF;
+
+  --sold: #4B5563;
+  --success: #4ADE80;
+  --error: #F87171;
+  --warning: #FBBF24;
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 2px 8px rgba(0, 0, 0, .25);
+  --focus: 0 0 0 3px rgba(79, 179, 169, .55);
+  color-scheme: dark;
+}

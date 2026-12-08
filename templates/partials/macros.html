@@ -1,0 +1,109 @@
+{% macro price(p) -%}
+  <span class="price" dir="ltr">{{ p.price_display }} {{ currency_symbols[p.currency] }}</span>
+{%- endmacro %}
+
+{% macro status_badge(p) -%}
+  {% if p.status == 'sold' %}<span class="badge badge-sold">✓ {{ t('status.sold') }}</span>
+  {% elif p.status == 'hidden' %}<span class="badge badge-hidden">⦸ {{ t('status.hidden') }}</span>
+  {% endif %}
+{%- endmacro %}
+
+{% macro condition_badge(p) -%}
+  <span class="badge badge-condition {{ 'badge-handmade' if p.condition == 'handmade' }}">{{ t('condition.' ~ p.condition) }}</span>
+{%- endmacro %}
+
+{% macro product_card(p) -%}
+  <article class="card product-card {{ 'is-sold' if p.status == 'sold' }}">
+    <a class="product-card-link" href="{{ url_for('products.detail', product_id=p.id) }}">
+      <div class="product-card-img">
+        {% if p.main_image %}
+          <img src="{{ url_for('media', filename='thumb_' ~ p.main_image.filename) }}"
+               alt="{{ p.main_image.alt_text or p.title }}" loading="lazy" width="480" height="480"
+               onerror="this.closest('.product-card-img').classList.add('img-failed'); this.remove();">
+        {% endif %}
+        <div class="badges">{{ status_badge(p) }}</div>
+      </div>
+      <div class="product-card-body">
+        <h3 class="product-card-title" dir="auto">{{ p.title }}</h3>
+        <div class="product-card-price">
+          {{ price(p) }}
+          {% if p.is_negotiable %}<span class="muted small">· {{ t('price.negotiable') }}</span>{% endif %}
+        </div>
+        <div class="product-card-meta">
+          {{ condition_badge(p) }}
+          <span class="muted small">📍 {{ t('city.' ~ p.city) }}</span>
+        </div>
+      </div>
+    </a>
+  </article>
+{%- endmacro %}
+
+{% macro field_errors(field) -%}
+  {% if field.errors %}
+    <ul class="field-errors" id="{{ field.id }}-error">
+      {% for e in field.errors %}<li>{{ t_err(e) }}</li>{% endfor %}
+    </ul>
+  {% endif %}
+{%- endmacro %}
+
+{% macro field(f, label, hint=None, required=False) -%}
+  <div class="field {{ 'has-error' if f.errors }}">
+    <label for="{{ f.id }}">{{ label }}{% if required %} <span class="req" aria-hidden="true">*</span>{% endif %}</label>
+    {% set describedby = (f.id ~ '-hint ' if hint else '') ~ (f.id ~ '-error' if f.errors else '') %}
+    {% set attrs = {'aria-describedby': describedby.strip() or False,
+                    'aria-invalid': 'true' if f.errors else False,
+                    'required': True if required else False} %}
+    {{ f(**attrs) }}
+    {% if hint %}<p class="hint" id="{{ f.id }}-hint">{{ hint }}</p>{% endif %}
+    {{ field_errors(f) }}
+  </div>
+{%- endmacro %}
+
+{% macro checkbox(f, label) -%}
+  <div class="field field-check {{ 'has-error' if f.errors }}">
+    <label>{{ f() }} <span>{{ label }}</span></label>
+    {{ field_errors(f) }}
+  </div>
+{%- endmacro %}
+
+{% macro pager(pg) -%}
+  {% if pg.pages > 1 %}
+    <nav class="pagination" aria-label="{{ t('pagination.label') }}">
+      {% if pg.has_prev %}<a class="btn btn-ghost btn-sm" href="{{ url_with(page=pg.prev_num) }}" rel="prev">{{ t('pagination.prev') }}</a>{% endif %}
+      {% for n in pg.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+        {% if n %}
+          {% if n == pg.page %}<span class="page-num current" aria-current="page">{{ n }}</span>
+          {% else %}<a class="page-num" href="{{ url_with(page=n) }}">{{ n }}</a>{% endif %}
+        {% else %}<span class="page-gap">…</span>{% endif %}
+      {% endfor %}
+      {% if pg.has_next %}<a class="btn btn-ghost btn-sm" href="{{ url_with(page=pg.next_num) }}" rel="next">{{ t('pagination.next') }}</a>{% endif %}
+    </nav>
+  {% endif %}
+{%- endmacro %}
+
+{% macro contact_buttons(contacts, revealed, endpoint, kw) -%}
+  {# Contact values are never in the HTML until the visitor clicks. #}
+  <div class="contact-buttons">
+    {% if 'whatsapp' in contacts %}
+      <form method="post" action="{{ url_for(endpoint, method='whatsapp', **kw) }}" target="_blank" class="contact-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-whatsapp btn-block">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>
+          {{ t('contact.whatsapp') }}
+        </button>
+      </form>
+    {% endif %}
+    {% for method in ['phone', 'email', 'social'] if method in contacts %}
+      <form method="post" action="{{ url_for(endpoint, method=method, **kw) }}" class="contact-form" data-reveal="{{ method }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if revealed.get(method) %}
+          <a class="btn btn-outline btn-block revealed" href="{{ revealed[method].href }}" dir="ltr"
+             {% if method == 'social' %}target="_blank" rel="noopener nofollow ugc"{% endif %}>{{ revealed[method].value }}</a>
+        {% else %}
+          <button type="submit" class="btn btn-outline btn-block">{{ t('contact.show_' ~ method) }}</button>
+        {% endif %}
+      </form>
+    {% endfor %}
+    {% if not contacts %}<p class="muted">{{ t('contact.none') }}</p>{% endif %}
+  </div>
+{%- endmacro %}

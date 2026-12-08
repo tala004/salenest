@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import product_card, pager with context %}
+{% block title %}{{ t('browse.title') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ t('browse.title') }}</h1>
+  <p class="muted" aria-live="polite">{{ t('browse.count', n=pagination.total) }}</p>
+</div>
+
+<div class="browse-layout">
+  <details class="filters-panel" {{ 'open' if active_filters }} data-filters>
+    <summary class="btn btn-ghost">{{ t('filters.title') }}{% if active_filters %} ({{ active_filters|length }}){% endif %}</summary>
+    <form method="get" action="{{ url_for('products.browse') }}" class="filters-form">
+      <div class="field">
+        <label for="f-q">{{ t('search.label') }}</label>
+        <input id="f-q" type="search" name="q" value="{{ f.q }}" placeholder="{{ t('search.placeholder') }}" maxlength="100">
+      </div>
+      <div class="field">
+        <label for="f-category">{{ t('product.category') }}</label>
+        <select id="f-category" name="category">
+          <option value="">{{ t('filters.all') }}</option>
+          {% for c in categories %}<option value="{{ c.slug }}" {{ 'selected' if f.category == c.slug }}>{{ c.name(lang) }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-condition">{{ t('product.condition') }}</label>
+        <select id="f-condition" name="condition">
+          <option value="">{{ t('filters.all') }}</option>
+          {% for c in conditions %}<option value="{{ c }}" {{ 'selected' if f.condition == c }}>{{ t('condition.' ~ c) }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-city">{{ t('product.city') }}</label>
+        <select id="f-city" name="city">
+          <option value="">{{ t('filters.all') }}</option>
+          {% for c in cities %}<option value="{{ c }}" {{ 'selected' if f.city == c }}>{{ t('city.' ~ c) }}</option>{% endfor %}
+        </select>
+      </div>
+      <fieldset class="field price-filter">
+        <legend>{{ t('filters.price') }}</legend>
+        <label for="f-currency" class="small">{{ t('product.currency') }}</label>
+        <select id="f-currency" name="currency" aria-describedby="currency-hint">
+          <option value="">{{ t('filters.all_currencies') }}</option>
+          {% for c in currencies %}<option value="{{ c }}" {{ 'selected' if f.currency == c }}>{{ currency_symbols[c] }} {{ t('currency.' ~ c) }}</option>{% endfor %}
+        </select>
+        <p class="hint" id="currency-hint">{{ t('filters.currency_hint') }}</p>
+        <div class="price-range">
+          <label class="sr-only" for="f-min">{{ t('filters.min') }}</label>
+          <input id="f-min" type="number" name="min_price" min="0" step="any" inputmode="decimal" value="{{ f.min_price }}" placeholder="{{ t('filters.min') }}" {{ 'disabled' if not f.currency }} data-needs-currency>
+          <span aria-hidden="true">–</span>
+          <label class="sr-only" for="f-max">{{ t('filters.max') }}</label>
+          <input id="f-max" type="number" name="max_price" min="0" step="any" inputmode="decimal" value="{{ f.max_price }}" placeholder="{{ t('filters.max') }}" {{ 'disabled' if not f.currency }} data-needs-currency>
+        </div>
+      </fieldset>
+      <div class="field">
+        <label for="f-neg">{{ t('product.price_type') }}</label>
+        <select id="f-neg" name="negotiable">
+          <option value="">{{ t('filters.all') }}</option>
+          <option value="1" {{ 'selected' if f.negotiable == '1' }}>{{ t('price.negotiable') }}</option>
+          <option value="0" {{ 'selected' if f.negotiable == '0' }}>{{ t('price.fixed') }}</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-delivery">{{ t('product.delivery') }}</label>
+        <select id="f-delivery" name="delivery">
+          <option value="">{{ t('filters.all') }}</option>
+          {% for d in deliveries %}<option value="{{ d }}" {{ 'selected' if f.delivery == d }}>{{ t('delivery.' ~ d) }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-availability">{{ t('filters.availability') }}</label>
+        <select id="f-availability" name="availability">
+          <option value="available" {{ 'selected' if f.availability == 'available' }}>{{ t('status.available') }}</option>
+          <option value="sold" {{ 'selected' if f.availability == 'sold' }}>{{ t('status.sold') }}</option>
+          <option value="all" {{ 'selected' if f.availability == 'all' }}>{{ t('filters.all') }}</option>
+        </select>
+      </div>
+      <input type="hidden" name="sort" value="{{ f.sort }}">
+      <input type="hidden" name="per_page" value="{{ f.per_page }}">
+      <div class="filters-actions">
+        <button class="btn btn-primary" type="submit">{{ t('filters.apply') }}</button>
+        <a class="btn btn-ghost" href="{{ url_for('products.browse') }}">{{ t('filters.clear') }}</a>
+      </div>
+    </form>
+  </details>
+
+  <section class="results" aria-label="{{ t('browse.results') }}">
+    <div class="results-bar">
+      <form method="get" class="sort-form" data-autosubmit>
+        {% for k, v in request.args.items() if k not in ('sort', 'per_page', 'page') %}
+          <input type="hidden" name="{{ k }}" value="{{ v }}">
+        {% endfor %}
+        <label for="sort">{{ t('sort.label') }}</label>
+        <select id="sort" name="sort">
+          <option value="newest" {{ 'selected' if f.sort == 'newest' }}>{{ t('sort.newest') }}</option>
+          <option value="price_asc" {{ 'selected' if f.sort == 'price_asc' }} {{ 'disabled' if not f.currency }}>{{ t('sort.price_asc') }}</option>
+          <option value="price_desc" {{ 'selected' if f.sort == 'price_desc' }} {{ 'disabled' if not f.currency }}>{{ t('sort.price_desc') }}</option>
+        </select>
+        <label for="per_page">{{ t('sort.per_page') }}</label>
+        <select id="per_page" name="per_page">
+          {% for n in config.PER_PAGE_OPTIONS %}<option value="{{ n }}" {{ 'selected' if f.per_page == n }}>{{ n }}</option>{% endfor %}
+        </select>
+        <noscript><button class="btn btn-ghost btn-sm" type="submit">{{ t('filters.apply') }}</button></noscript>
+      </form>
+    </div>
+
+    {% if f.price_sort_needs_currency %}
+      <div class="alert alert-warning">{{ t('filters.sort_needs_currency') }}</div>
+    {% endif %}
+
+    {% if active_filters %}
+      <ul class="active-filters" aria-label="{{ t('filters.active') }}">
+        {% for k, v in active_filters.items() %}
+          <li><a class="chip chip-remove" href="{{ url_with(**{k: None, 'page': None}) }}" aria-label="{{ t('filters.remove') }}">
+            {% if k == 'category' %}{% for c in categories if c.slug == v %}{{ c.name(lang) }}{% endfor %}
+            {% elif k == 'condition' %}{{ t('condition.' ~ v) }}
+            {% elif k == 'city' %}{{ t('city.' ~ v) }}
+            {% elif k == 'currency' %}{{ currency_symbols[v] }} {{ t('currency.' ~ v) }}
+            {% elif k == 'negotiable' %}{{ t('price.negotiable') if v == '1' else t('price.fixed') }}
+            {% elif k == 'delivery' %}{{ t('delivery.' ~ v) }}
+            {% elif k == 'min_price' %}≥ {{ v }}
+            {% elif k == 'max_price' %}≤ {{ v }}
+            {% else %}“{{ v }}”{% endif %} ✕</a></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    {% if products %}
+      <div class="product-grid">
+        {% for p in products %}{{ product_card(p) }}{% endfor %}
+      </div>
+      {{ pager(pagination) }}
+    {% else %}
+      <div class="empty-state">
+        <img src="{{ url_for('static', filename='img/salenest-icon.svg') }}" alt="" width="64" height="64">
+        <h2>{{ t('browse.empty_title') }}</h2>
+        <p class="muted">{{ t('browse.empty_text') }}</p>
+        <div class="empty-actions">
+          {% if active_filters %}<a class="btn btn-primary" href="{{ url_for('products.browse') }}">{{ t('filters.clear') }}</a>{% endif %}
+          {% if f.availability == 'available' %}<a class="btn btn-ghost" href="{{ url_with(availability='all', page=None) }}">{{ t('browse.include_sold') }}</a>{% endif %}
+        </div>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

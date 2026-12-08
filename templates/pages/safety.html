@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('nav.safety') }}{% endblock %}
+{% block content %}
+<article class="prose card">
+  <h1>{{ t('safety.title') }}</h1>
+  <p class="muted">{{ t('safety.intro') }}</p>
+  <ul class="safety-list">
+    {% for i in range(1, 6) %}<li>{{ t('safety.tip' ~ i) }}</li>{% endfor %}
+  </ul>
+  <p class="small muted">{{ t('safety.disclaimer') }}</p>
+</article>
+{% endblock %}

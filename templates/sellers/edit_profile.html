@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import field, checkbox with context %}
+{% block title %}{{ t('dashboard.edit_profile') }}{% endblock %}
+{% block content %}
+<div class="form-page">
+  <h1>{{ t('dashboard.edit_profile') }}</h1>
+  <form method="post" class="card form-card" novalidate>
+    {{ form.csrf_token }}
+    <div class="grid-2">
+      {{ field(form.name, t('auth.name'), required=True) }}
+      {{ field(form.city, t('product.city'), required=True) }}
+    </div>
+    {{ field(form.bio, t('profile.bio'), t('profile.bio_hint')) }}
+
+    <fieldset class="contact-settings">
+      <legend>{{ t('profile.contacts') }}</legend>
+      <p class="hint">{{ t('profile.contacts_hint') }}</p>
+      <div class="contact-setting">
+        {{ field(form.whatsapp, t('profile.whatsapp'), t('profile.whatsapp_hint')) }}
+        {{ checkbox(form.show_whatsapp, t('profile.show')) }}
+      </div>
+      <div class="contact-setting">
+        {{ field(form.phone, t('profile.phone')) }}
+        {{ checkbox(form.show_phone, t('profile.show')) }}
+      </div>
+      <div class="contact-setting">
+        {{ field(form.contact_email, t('profile.contact_email')) }}
+        {{ checkbox(form.show_email, t('profile.show')) }}
+      </div>
+      <div class="contact-setting">
+        {{ field(form.social_link, t('profile.social'), t('profile.social_hint')) }}
+        {{ checkbox(form.show_social, t('profile.show')) }}
+      </div>
+    </fieldset>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{{ t('action.save') }}</button>
+      <a class="btn btn-ghost" href="{{ url_for('sellers.dashboard') }}">{{ t('action.cancel') }}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

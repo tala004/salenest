@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import price, status_badge, condition_badge, contact_buttons, field_errors with context %}
+{% block title %}{{ product.title }}{% endblock %}
+{% block head %}
+  <meta property="og:title" content="{{ product.title }}">
+  <meta property="og:description" content="{{ product.description[:150] }}">
+  {% if product.main_image %}<meta property="og:image" content="{{ url_for('media', filename=product.main_image.filename, _external=True) }}">{% endif %}
+{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="{{ t('nav.breadcrumb') }}">
+  <a href="{{ url_for('products.browse') }}">{{ t('nav.browse') }}</a> ›
+  <a href="{{ url_for('products.browse', category=product.category.slug) }}">{{ product.category.name(lang) }}</a>
+</nav>
+
+{% if product.status == 'hidden' %}
+  <div class="alert alert-warning">
+    <strong>{{ t('product.hidden_notice') }}</strong>
+    {{ t('report.reason.' ~ product.hidden_reason) if product.hidden_reason }}
+    {% if current_user.is_authenticated and current_user.is_admin and product.hidden_note %}
+      <br><span class="small">{{ t('admin.internal_note') }}: {{ product.hidden_note }}</span>
+    {% endif %}
+  </div>
+{% endif %}
+
+<div class="product-layout">
+  <section class="gallery" aria-label="{{ t('product.photos') }}">
+    <div class="gallery-main">
+      {% if product.main_image %}
+        <img id="gallery-main-img" src="{{ url_for('media', filename=product.main_image.filename) }}"
+             alt="{{ product.main_image.alt_text or product.title }}" width="1200" height="900"
+             onerror="this.parentElement.classList.add('img-failed'); this.remove();">
+      {% endif %}
+      <div class="badges">{{ status_badge(product) }}</div>
+    </div>
+    {% if product.images|length > 1 %}
+      <ul class="gallery-thumbs">
+        {% for img in product.images %}
+          <li><button type="button" class="thumb-btn {{ 'active' if loop.first }}" data-full="{{ url_for('media', filename=img.filename) }}"
+                      aria-label="{{ t('product.photo_n', n=loop.index) }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">
+            <img src="{{ url_for('media', filename='thumb_' ~ img.filename) }}" alt="" loading="lazy" width="96" height="72">
+          </button></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </section>
+
+  <section class="product-info">
+    <h1 class="product-title" dir="auto">{{ product.title }}</h1>
+    <div class="product-price-row">
+      {{ price(product) }}
+      <span class="badge badge-soft">{{ t('price.negotiable') if product.is_negotiable else t('price.fixed') }}</span>
+    </div>
+
+    <dl class="facts">
+      <div><dt>{{ t('product.condition') }}</dt><dd>{{ condition_badge(product) }}</dd></div>
+      <div><dt>{{ t('product.city') }}</dt><dd>{{ t('city.' ~ product.city) }}</dd></div>
+      <div><dt>{{ t('product.delivery') }}</dt><dd>{{ t('delivery.' ~ product.delivery_option) }}</dd></div>
+      <div><dt>{{ t('product.published') }}</dt><dd><time datetime="{{ product.created_at.isoformat() }}">{{ product.created_at|date }}</time></dd></div>
+      <div><dt>{{ t('product.updated') }}</dt><dd><time datetime="{{ product.updated_at.isoformat() }}">{{ product.updated_at|date }}</time></dd></div>
+      {% if product.status == 'sold' %}<div><dt>{{ t('status.sold') }}</dt><dd>{{ product.sold_at|date }}</dd></div>{% endif %}
+    </dl>
+
+    <div class="card seller-box">
+      <div>
+        <a class="seller-name" href="{{ url_for('sellers.profile', user_id=seller.id) }}">{{ seller.name }}</a>
+        <p class="muted small">{{ t('seller.joined') }} {{ seller.created_at|date }} · {{ t('seller.active_count', n=seller_active_count) }}</p>
+      </div>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('sellers.profile', user_id=seller.id) }}">{{ t('seller.view_page') }}</a>
+    </div>
+
+    {% if current_user.is_authenticated and current_user.id == product.user_id %}
+      <div class="owner-actions card">
+        <p class="muted small">{{ t('product.your_listing', n=product.views) }}</p>
+        <a class="btn btn-primary" href="{{ url_for('products.edit', product_id=product.id) }}">{{ t('action.edit') }}</a>
+        {% if product.status != 'hidden' %}
+        <form method="post" action="{{ url_for('products.mark_sold', product_id=product.id) }}" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-ghost" type="submit">{{ t('action.mark_available') if product.status == 'sold' else t('action.mark_sold') }}</button>
+        </form>
+        {% endif %}
+      </div>
+    {% elif product.status == 'available' %}
+      <div class="contact-box">
+        <h2 class="h3">{{ t('contact.title') }}</h2>
+        {{ contact_buttons(contacts, revealed, 'products.contact', {'product_id': product.id}) }}
+        <p class="safety-inline small">🛡️ {{ t('safety.short') }} <a href="{{ url_for('safety') }}">{{ t('safety.more') }}</a></p>
+      </div>
+    {% elif product.status == 'sold' %}
+      <div class="alert alert-info">{{ t('product.sold_notice') }}</div>
+    {% endif %}
+
+    <div class="share-row">
+      <span class="small muted">{{ t('share.title') }}:</span>
+      <button type="button" class="btn btn-ghost btn-sm" data-copy="{{ product_url }}">{{ t('share.copy') }}</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-share data-title="{{ product.title }}" data-url="{{ product_url }}" hidden>{{ t('share.native') }}</button>
+      <a class="btn btn-ghost btn-sm" href="https://wa.me/?text={{ (product.title ~ ' ' ~ product_url)|urlencode }}" target="_blank" rel="noopener">{{ t('share.whatsapp') }}</a>
+    </div>
+  </section>
+</div>
+
+<section class="section description card">
+  <h2>{{ t('product.description') }}</h2>
+  <div class="description-text" dir="auto">{{ product.description }}</div>
+</section>
+
+{% if product.status != 'hidden' and not (current_user.is_authenticated and current_user.id == product.user_id) %}
+<details class="report-box" id="report">
+  <summary>⚑ {{ t('report.button') }}</summary>
+  <form method="post" action="{{ url_for('reports.report', product_id=product.id) }}">
+    {{ report_form.csrf_token }}
+    <fieldset>
+      <legend>{{ t('report.choose_reason') }}</legend>
+      {% for sub in report_form.reason %}
+        <label class="radio">{{ sub() }} {{ sub.label.text }}</label>
+      {% endfor %}
+      {{ field_errors(report_form.reason) }}
+    </fieldset>
+    <div class="field">
+      <label for="details">{{ t('report.details') }}</label>
+      {{ report_form.details(rows=3, maxlength=1000) }}
+    </div>
+    <button class="btn btn-outline" type="submit">{{ t('report.submit') }}</button>
+    <p class="hint">{{ t('report.anonymous') }}</p>
+  </form>
+</details>
+{% endif %}
+{% endblock %}

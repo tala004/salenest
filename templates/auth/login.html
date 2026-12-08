@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import field, checkbox with context %}
+{% block title %}{{ t('nav.login') }}{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <h1>{{ t('auth.login_title') }}</h1>
+  <form method="post" class="card form-card" novalidate>
+    {{ form.csrf_token }}
+    {{ field(form.email, t('auth.email'), required=True) }}
+    {{ field(form.password, t('auth.password'), required=True) }}
+    {{ checkbox(form.remember, t('auth.remember')) }}
+    <button type="submit" class="btn btn-primary btn-block">{{ t('nav.login') }}</button>
+    <p class="center small">{{ t('auth.no_account') }} <a href="{{ url_for('auth.register') }}">{{ t('nav.sell') }}</a></p>
+  </form>
+  <p class="hint center">{{ t('auth.login_help') }}</p>
+</div>
+{% endblock %}
