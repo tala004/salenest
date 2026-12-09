@@ -6,6 +6,10 @@ from flask import current_app
 from PIL import Image as PILImage, ImageOps, UnidentifiedImageError
 
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
+# A small file can still unpack into a huge picture ("decompression bomb")
+# that would eat the server's memory. 40 MP is far above any phone photo.
+MAX_PIXELS = 40_000_000
+PILImage.MAX_IMAGE_PIXELS = MAX_PIXELS
 THUMB_PREFIX = "thumb_"
 
 
@@ -34,8 +38,14 @@ def validate_upload(storage):
     try:
         with PILImage.open(storage.stream) as img:
             fmt = img.format
+            if img.width * img.height > MAX_PIXELS:
+                raise ImageError("err.image_size")
             img.verify()
-    except (UnidentifiedImageError, OSError, SyntaxError):
+    except ImageError:
+        raise
+    except PILImage.DecompressionBombError:
+        raise ImageError("err.image_size")
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError):
         raise ImageError("err.image_type")
     finally:
         storage.stream.seek(0)

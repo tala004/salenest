@@ -11,6 +11,7 @@ from extensions import db
 from forms import ProductForm, ReportForm
 from i18n import translate
 from models import Category, Image, Product, User, utcnow
+from security import back, rate_limited
 from services import contact_service, image_service
 
 bp = Blueprint("products", __name__)
@@ -163,6 +164,7 @@ def detail(product_id, revealed=None):
 
 
 @bp.route("/product/<int:product_id>/contact/<method>", methods=["POST"])
+@rate_limited("contact", 30, 10 * 60)
 def contact(product_id, method):
     product = db.get_or_404(Product, product_id)
     _visible_or_404(product)
@@ -301,7 +303,7 @@ def mark_sold(product_id):
         product.status, product.sold_at = "sold", utcnow()
         flash("flash.product_sold", "success")
     db.session.commit()
-    return redirect(request.referrer or url_for("sellers.dashboard"))
+    return redirect(back("sellers.dashboard"))
 
 
 @bp.route("/product/<int:product_id>/delete", methods=["POST"])

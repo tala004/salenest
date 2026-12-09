@@ -8,7 +8,7 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/salenest-app-icon-512.png') }}">
-  <script>
+  <script nonce="{{ csp_nonce() }}">
     /* Apply the saved theme before paint, so there is no light flash in dark mode. */
     (function () {
       var saved = localStorage.getItem('sn-theme');

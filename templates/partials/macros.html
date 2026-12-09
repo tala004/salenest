@@ -19,7 +19,7 @@
         {% if p.main_image %}
           <img src="{{ url_for('media', filename='thumb_' ~ p.main_image.filename) }}"
                alt="{{ p.main_image.alt_text or p.title }}" loading="lazy" width="480" height="480"
-               onerror="this.closest('.product-card-img').classList.add('img-failed'); this.remove();">
+               data-fallback=".product-card-img">
         {% endif %}
         <div class="badges">{{ status_badge(p) }}</div>
       </div>
