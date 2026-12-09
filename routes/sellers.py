@@ -4,9 +4,11 @@ from sqlalchemy import func
 from sqlalchemy.orm import selectinload
 
 from extensions import db
-from forms import ProfileForm
+from werkzeug.datastructures import FileStorage
+
+from forms import PasswordChangeForm, ProfileForm
 from models import ContactEvent, Product, User
-from services import contact_service
+from services import contact_service, image_service
 
 bp = Blueprint("sellers", __name__)
 
@@ -67,12 +69,43 @@ def dashboard():
 def edit_profile():
     form = ProfileForm(obj=current_user)
     if form.validate_on_submit():
-        for field in ("name", "city", "bio", "phone", "whatsapp", "contact_email", "social_link"):
-            value = getattr(form, field).data
-            setattr(current_user, field, (value or "").strip())
-        for field in ("show_phone", "show_whatsapp", "show_email", "show_social"):
-            setattr(current_user, field, bool(getattr(form, field).data))
-        db.session.commit()
-        flash("flash.profile_saved", "success")
-        return redirect(url_for("sellers.dashboard"))
-    return render_template("sellers/edit_profile.html", form=form)
+        upload = form.avatar.data
+        new_avatar = None
+        if isinstance(upload, FileStorage) and upload.filename:
+            try:
+                new_avatar = image_service.save_avatar(upload)
+            except image_service.ImageError as exc:
+                form.avatar.errors.append(str(exc))
+        if not form.avatar.errors:
+            for field in ("name", "city", "bio", "phone", "whatsapp", "contact_email", "social_link"):
+                value = getattr(form, field).data
+                setattr(current_user, field, (value or "").strip())
+            for field in ("show_phone", "show_whatsapp", "show_email", "show_social"):
+                setattr(current_user, field, bool(getattr(form, field).data))
+            old_avatar = current_user.avatar
+            if new_avatar:
+                current_user.avatar = new_avatar
+            elif form.remove_avatar.data:
+                current_user.avatar = None
+            db.session.commit()
+            if old_avatar and old_avatar != current_user.avatar:
+                image_service.delete_files(old_avatar)
+            flash("flash.profile_saved", "success")
+            return redirect(url_for("sellers.dashboard"))
+    return render_template("sellers/edit_profile.html", form=form,
+                           password_form=PasswordChangeForm(prefix="pw"))
+
+
+@bp.route("/profile/password", methods=["POST"])
+@login_required
+def change_password():
+    password_form = PasswordChangeForm(prefix="pw")
+    if password_form.validate_on_submit():
+        if current_user.check_password(password_form.current_password.data):
+            current_user.set_password(password_form.new_password.data)
+            db.session.commit()
+            flash("flash.password_changed", "success")
+            return redirect(url_for("sellers.dashboard"))
+        password_form.current_password.errors.append("err.current_password")
+    return render_template("sellers/edit_profile.html", form=ProfileForm(obj=current_user),
+                           password_form=password_form, open_password=True), 200

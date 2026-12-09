@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from 'partials/macros.html' import price, status_badge, condition_badge, contact_buttons, field_errors with context %}
+{% from 'partials/macros.html' import price, status_badge, condition_badge, contact_buttons, field_errors, avatar with context %}
 {% block title %}{{ product.title }}{% endblock %}
 {% block head %}
   <meta property="og:title" content="{{ product.title }}">
@@ -61,7 +61,8 @@
     </dl>
 
     <div class="card seller-box">
-      <div>
+      {{ avatar(seller, 'sm') }}
+      <div class="seller-box-body">
         <a class="seller-name" href="{{ url_for('sellers.profile', user_id=seller.id) }}">{{ seller.name }}</a>
         <p class="muted small">{{ t('seller.joined') }} {{ seller.created_at|date }} · {{ t('seller.active_count', n=seller_active_count) }}</p>
       </div>

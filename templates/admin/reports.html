@@ -28,30 +28,36 @@
         {% if r.reviewer %}<p class="muted small">{{ t('admin.reviewed_by', name=r.reviewer.name) }} {{ r.reviewed_at|date }}</p>{% endif %}
 
         <div class="report-actions">
-          <form method="post" action="{{ url_for('admin.report_status', report_id=r.id) }}" class="inline-form">
+          <form method="post" action="{{ url_for('admin.report_status', report_id=r.id) }}" class="status-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <label class="sr-only" for="st-{{ r.id }}">{{ t('admin.change_status') }}</label>
-            <select id="st-{{ r.id }}" name="status">
-              {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if r.status == s }}>{{ t('report.status.' ~ s) }}</option>{% endfor %}
-            </select>
-            <button class="btn btn-ghost btn-sm" type="submit">{{ t('admin.change_status') }}</button>
+            <div class="control-group">
+              <select id="st-{{ r.id }}" name="status">
+                {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if r.status == s }}>{{ t('report.status.' ~ s) }}</option>{% endfor %}
+              </select>
+              <button class="btn btn-primary btn-sm" type="submit">{{ t('admin.change_status') }}</button>
+            </div>
           </form>
           {% if r.product.status != 'hidden' %}
             <details class="hide-box">
               <summary class="btn btn-danger-ghost btn-sm">{{ t('admin.hide') }}</summary>
-              <form method="post" action="{{ url_for('admin.hide_product', product_id=r.product_id) }}">
+              <form method="post" action="{{ url_for('admin.hide_product', product_id=r.product_id) }}" class="hide-form">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <label for="hr-{{ r.id }}" class="small">{{ t('admin.public_reason') }}</label>
-                <select id="hr-{{ r.id }}" name="reason">
-                  {% for value, label in hide_form.reason.choices %}<option value="{{ value }}" {{ 'selected' if value == r.reason }}>{{ label }}</option>{% endfor %}
-                </select>
-                <label for="hn-{{ r.id }}" class="small">{{ t('admin.internal_note') }}</label>
-                <textarea id="hn-{{ r.id }}" name="note" rows="2" maxlength="1000"></textarea>
+                <div class="field">
+                  <label for="hr-{{ r.id }}" class="small">{{ t('admin.public_reason') }}</label>
+                  <select id="hr-{{ r.id }}" name="reason">
+                    {% for value, label in hide_form.reason.choices %}<option value="{{ value }}" {{ 'selected' if value == r.reason }}>{{ label }}</option>{% endfor %}
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="hn-{{ r.id }}" class="small">{{ t('admin.internal_note') }}</label>
+                  <textarea id="hn-{{ r.id }}" name="note" rows="2" maxlength="1000"></textarea>
+                </div>
                 <button class="btn btn-danger btn-sm" type="submit">{{ t('admin.hide_confirm') }}</button>
               </form>
             </details>
           {% else %}
-            <form method="post" action="{{ url_for('admin.unhide_product', product_id=r.product_id) }}" class="inline-form">
+            <form method="post" action="{{ url_for('admin.unhide_product', product_id=r.product_id) }}" class="unhide-form">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button class="btn btn-ghost btn-sm" type="submit">{{ t('admin.unhide') }}</button>
             </form>

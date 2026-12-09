@@ -3,7 +3,7 @@ from decimal import Decimal, InvalidOperation
 from flask import (Blueprint, abort, current_app, flash, jsonify, redirect,
                    render_template, request, session, url_for)
 from flask_login import current_user, login_required
-from sqlalchemy import or_
+from sqlalchemy import case, or_
 from sqlalchemy.orm import joinedload, selectinload
 
 from choices import CITIES, CONDITIONS, CURRENCIES, DELIVERY_OPTIONS
@@ -54,12 +54,10 @@ def read_filters(args):
     }
     if f["per_page"] not in current_app.config["PER_PAGE_OPTIONS"]:
         f["per_page"] = current_app.config["DEFAULT_PER_PAGE"]
-    # Price range and price sort only make sense inside one currency (no conversion).
+    # A price range only makes sense inside one currency (no conversion).
+    # Price sorting works without one: each currency is sorted on its own.
     if not f["currency"]:
         f["min_price"] = f["max_price"] = ""
-        if f["sort"] != "newest":
-            f["sort"] = "newest"
-            f["price_sort_needs_currency"] = True
     return f
 
 
@@ -88,16 +86,19 @@ def filtered_query(f):
         query = query.filter(Product.delivery_option == f["delivery"])
     if f["availability"] != "all":
         query = query.filter(Product.status == f["availability"])
-    if f["sort"] == "price_asc":
-        query = query.order_by(Product.price.asc(), Product.created_at.desc())
-    elif f["sort"] == "price_desc":
-        query = query.order_by(Product.price.desc(), Product.created_at.desc())
+    if f["sort"] in ("price_asc", "price_desc"):
+        price = Product.price.asc() if f["sort"] == "price_asc" else Product.price.desc()
+        # No currency chosen: group by currency (ILS, USD, JOD) and sort inside
+        # each group, because prices in different currencies are not comparable.
+        currency_order = case({c: i for i, c in enumerate(CURRENCIES)},
+                              value=Product.currency, else_=len(CURRENCIES))
+        query = query.order_by(currency_order, price, Product.created_at.desc())
     else:
         query = query.order_by(Product.created_at.desc(), Product.id.desc())
     return query
 
 
-@bp.route("/")
+@bp.route("/home")
 def index():
     latest = (public_products().filter(Product.status == "available")
               .options(selectinload(Product.images))
@@ -112,7 +113,7 @@ def browse():
     pagination = (filtered_query(f)).paginate(page=page, per_page=f["per_page"],
                              error_out=False)
     active = {k: v for k, v in f.items()
-              if v and k not in ("availability", "sort", "per_page", "price_sort_needs_currency")}
+              if v and k not in ("availability", "sort", "per_page")}
     return render_template("products/browse.html", products=pagination.items,
                            pagination=pagination, f=f, active_filters=active,
                            categories=active_categories(), cities=CITIES,

@@ -107,3 +107,11 @@
     {% if not contacts %}<p class="muted">{{ t('contact.none') }}</p>{% endif %}
   </div>
 {%- endmacro %}
+
+{% macro avatar(user, size='md') -%}
+  <span class="avatar avatar-{{ size }}" aria-hidden="true">
+    {%- if user.avatar -%}
+      <img src="{{ url_for('media', filename=('thumb_' if size == 'sm' else '') ~ user.avatar) }}" alt="" loading="lazy">
+    {%- else -%}{{ user.name[:1] }}{%- endif -%}
+  </span>
+{%- endmacro %}

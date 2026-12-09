@@ -3,7 +3,7 @@ import re
 from urllib.parse import urlparse
 
 from flask_wtf import FlaskForm
-from flask_wtf.file import MultipleFileField
+from flask_wtf.file import FileField, MultipleFileField
 from wtforms import (BooleanField, DecimalField, PasswordField, RadioField,
                      SelectField, StringField, TextAreaField)
 from wtforms.validators import (DataRequired, Email, EqualTo, Length, NumberRange,
@@ -71,10 +71,20 @@ class ProfileForm(FlaskForm):
     show_whatsapp = BooleanField()
     show_email = BooleanField()
     show_social = BooleanField()
+    avatar = FileField()
+    remove_avatar = BooleanField()
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.city.choices = city_choices()
+
+
+class PasswordChangeForm(FlaskForm):
+    current_password = PasswordField(validators=[DataRequired(REQUIRED)])
+    new_password = PasswordField(validators=[DataRequired(REQUIRED),
+                                             Length(8, 128, "err.password_length")])
+    confirm_password = PasswordField(validators=[DataRequired(REQUIRED),
+                                                 EqualTo("new_password", "err.password_match")])
 
 
 class ProductForm(FlaskForm):

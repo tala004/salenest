@@ -93,8 +93,8 @@
         <label for="sort">{{ t('sort.label') }}</label>
         <select id="sort" name="sort">
           <option value="newest" {{ 'selected' if f.sort == 'newest' }}>{{ t('sort.newest') }}</option>
-          <option value="price_asc" {{ 'selected' if f.sort == 'price_asc' }} {{ 'disabled' if not f.currency }}>{{ t('sort.price_asc') }}</option>
-          <option value="price_desc" {{ 'selected' if f.sort == 'price_desc' }} {{ 'disabled' if not f.currency }}>{{ t('sort.price_desc') }}</option>
+          <option value="price_asc" {{ 'selected' if f.sort == 'price_asc' }}>{{ t('sort.price_asc') }}</option>
+          <option value="price_desc" {{ 'selected' if f.sort == 'price_desc' }}>{{ t('sort.price_desc') }}</option>
         </select>
         <label for="per_page">{{ t('sort.per_page') }}</label>
         <select id="per_page" name="per_page">
@@ -104,8 +104,8 @@
       </form>
     </div>
 
-    {% if f.price_sort_needs_currency %}
-      <div class="alert alert-warning">{{ t('filters.sort_needs_currency') }}</div>
+    {% if f.sort != 'newest' and not f.currency %}
+      <p class="hint sort-hint">{{ t('filters.sort_by_currency') }}</p>
     {% endif %}
 
     {% if active_filters %}

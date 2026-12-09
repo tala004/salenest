@@ -26,6 +26,8 @@ def create_app(config_class=Config):
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
     db.init_app(app)
+    with app.app_context():
+        upgrade_schema()
     login_manager.init_app(app)
     csrf.init_app(app)
     load_translations()
@@ -46,6 +48,26 @@ def create_app(config_class=Config):
     register_errors(app)
     register_cli(app)
     return app
+
+
+# Columns added after v1. There is no migration tool yet, so an existing
+# database gets them here on start-up (no need to re-seed).
+NEW_COLUMNS = {"users": {"avatar": "VARCHAR(64)"}}
+
+
+def upgrade_schema():
+    from sqlalchemy import inspect, text
+    import models  # noqa: F401  (registers the tables)
+    inspector = inspect(db.engine)
+    tables = set(inspector.get_table_names())
+    for table, columns in NEW_COLUMNS.items():
+        if table not in tables:
+            continue          # fresh database: init-db / seed creates everything
+        existing = {c["name"] for c in inspector.get_columns(table)}
+        for name, sql_type in columns.items():
+            if name not in existing:
+                with db.engine.begin() as conn:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {sql_type}"))
 
 
 def register_template_helpers(app):
@@ -98,6 +120,25 @@ def register_pages(app):
         response.headers["Cache-Control"] = "public, max-age=2592000"
         response.headers["X-Content-Type-Options"] = "nosniff"
         return response
+
+    @app.route("/")
+    def landing():
+        """Marketing front page, in front of the market itself (/home)."""
+        from sqlalchemy import func
+        from sqlalchemy.orm import selectinload
+        from models import Product, User
+        from routes.products import active_categories, public_products
+        available = public_products().filter(Product.status == "available")
+        showcase = (available.filter(Product.images.any())
+                    .options(selectinload(Product.images))
+                    .order_by(Product.created_at.desc()).limit(4).all())
+        stats = {
+            "products": available.count(),
+            "sellers": User.query.filter_by(role="seller", is_active=True).count(),
+            "cities": available.with_entities(func.count(func.distinct(Product.city))).scalar() or 0,
+        }
+        return render_template("landing.html", showcase=showcase, stats=stats,
+                               categories=active_categories())
 
     @app.route("/terms")
     def terms():

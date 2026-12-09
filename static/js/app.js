@@ -143,6 +143,20 @@
     });
   }
 
+  /* Profile photo preview */
+  var avatarInput = document.getElementById('avatar');
+  var avatarPreview = document.querySelector('[data-avatar-preview] .avatar');
+  if (avatarInput && avatarPreview) {
+    avatarInput.addEventListener('change', function () {
+      var file = avatarInput.files[0];
+      if (!file) return;
+      var img = document.createElement('img');
+      img.alt = '';
+      img.src = URL.createObjectURL(file);
+      avatarPreview.replaceChildren(img);
+    });
+  }
+
   /* Confirm destructive forms */
   document.querySelectorAll('form[data-confirm]').forEach(function (form) {
     form.addEventListener('submit', function (e) {
