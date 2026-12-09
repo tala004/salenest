@@ -322,3 +322,8 @@ input[type=checkbox], input[type=radio] { width: 1.15rem; height: 1.15rem; accen
 .error-page img { margin-inline: auto; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Dates and prices never break in the middle (e.g. "2026-" / "11-28"). */
+bdi[dir="ltr"], .price, td .price { white-space: nowrap; }
+.file-drop { align-items: flex-start; }
+.file-drop:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }

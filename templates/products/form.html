@@ -29,8 +29,9 @@
       {% endif %}
 
       <label for="photos" class="file-drop">
-        <span>📷 {{ t('product.add_photos') }}</span>
-        {{ form.photos(accept="image/jpeg,image/png,image/webp", multiple=True, **{'aria-describedby': 'photos-hint', 'data-max': config.MAX_IMAGES_PER_PRODUCT - (product.images|length if product else 0)}) }}
+        <span class="btn btn-outline btn-sm">📷 {{ t('product.add_photos') }}</span>
+        <span class="small muted" data-file-status data-none="{{ t('product.photos_none') }}" data-chosen="{{ t('product.photos_chosen', n='{n}') }}">{{ t('product.photos_none') }}</span>
+        {{ form.photos(accept="image/jpeg,image/png,image/webp", multiple=True, class='sr-only', **{'aria-describedby': 'photos-hint', 'data-max': config.MAX_IMAGES_PER_PRODUCT - (product.images|length if product else 0)}) }}
       </label>
       <ol class="photo-previews" data-previews aria-live="polite"></ol>
       {{ field_errors(form.photos) }}

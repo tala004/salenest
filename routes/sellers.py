@@ -1,5 +1,5 @@
 from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
-from flask_login import current_user, login_required
+from flask_login import current_user, login_required, login_user
 from sqlalchemy import func
 from sqlalchemy.orm import selectinload
 
@@ -8,6 +8,7 @@ from werkzeug.datastructures import FileStorage
 
 from forms import PasswordChangeForm, ProfileForm
 from models import ContactEvent, Product, User
+from security import rate_limited
 from services import contact_service, image_service
 
 bp = Blueprint("sellers", __name__)
@@ -31,6 +32,7 @@ def profile(user_id):
 
 
 @bp.route("/seller/<int:user_id>/contact/<method>", methods=["POST"])
+@rate_limited("contact", 30, 10 * 60)
 def contact(user_id, method):
     seller = _public_seller_or_404(user_id)
     data = contact_service.reveal(seller, method)
@@ -98,12 +100,14 @@ def edit_profile():
 
 @bp.route("/profile/password", methods=["POST"])
 @login_required
+@rate_limited("password", 10, 15 * 60)
 def change_password():
     password_form = PasswordChangeForm(prefix="pw")
     if password_form.validate_on_submit():
         if current_user.check_password(password_form.current_password.data):
             current_user.set_password(password_form.new_password.data)
             db.session.commit()
+            login_user(current_user._get_current_object())   # new password stamp: this browser stays in
             flash("flash.password_changed", "success")
             return redirect(url_for("sellers.dashboard"))
         password_form.current_password.errors.append("err.current_password")

@@ -18,6 +18,7 @@ from choices import CURRENCY_SYMBOLS
 from config import Config
 from extensions import csrf, db, login_manager
 from i18n import get_lang, has_key, load_translations, translate
+from security import back, csp_nonce, set_security_headers
 
 
 def create_app(config_class=Config):
@@ -35,9 +36,16 @@ def create_app(config_class=Config):
     from models import User
 
     @login_manager.user_loader
-    def load_user(user_id):
+    def load_user(session_id):
+        # session_id is "<user id>:<password stamp>" (see User.get_id), so a
+        # password change logs out every other browser, remember-me included.
+        user_id, _, stamp = str(session_id).partition(":")
+        if not user_id.isdigit():
+            return None
         user = db.session.get(User, int(user_id))
-        return user if user and user.is_active else None   # disabled => logged out
+        if not user or not user.is_active or stamp != user.session_stamp():
+            return None   # disabled account or old password => logged out
+        return user
 
     from routes import admin, auth, products, reports, sellers
     for module in (auth, products, sellers, reports, admin):
@@ -96,6 +104,7 @@ def register_template_helpers(app):
             "t": t, "t_err": t_err, "lang": lang,
             "dir": "rtl" if lang == "ar" else "ltr",
             "currency_symbols": CURRENCY_SYMBOLS, "url_with": url_with,
+            "csp_nonce": csp_nonce,
         }
 
     @app.template_filter("date")
@@ -109,10 +118,7 @@ def register_pages(app):
     def set_language(code):
         if code in app.config["LANGUAGES"]:
             session["lang"] = code
-        target = request.referrer or url_for("products.index")
-        if not target.startswith(request.host_url):
-            target = url_for("products.index")
-        return redirect(target)
+        return redirect(back("products.index"))
 
     @app.route("/media/<path:filename>")
     def media(filename):
@@ -148,30 +154,25 @@ def register_pages(app):
     def safety():
         return render_template("pages/safety.html")
 
-    @app.after_request
-    def security_headers(response):
-        response.headers.setdefault("X-Content-Type-Options", "nosniff")
-        response.headers.setdefault("X-Frame-Options", "DENY")
-        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-        return response
+    app.after_request(set_security_headers)
 
 
 def register_errors(app):
     def page(code):
         return render_template("errors/error.html", code=code), code
 
-    for code in (400, 403, 404, 500):
+    for code in (400, 403, 404, 405, 429, 500):
         app.register_error_handler(code, lambda e, c=code: page(c))
 
     @app.errorhandler(RequestEntityTooLarge)
     def too_large(e):
         flash("err.image_size", "error")
-        return redirect(request.referrer or url_for("products.index"))
+        return redirect(back("products.index"))
 
     @app.errorhandler(CSRFError)
     def csrf_error(e):
         flash("err.csrf", "error")
-        return redirect(request.referrer or url_for("products.index"))
+        return redirect(back("products.index"))
 
 
 def register_cli(app):
@@ -206,4 +207,4 @@ def register_cli(app):
 app = create_app()
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1")

@@ -9,6 +9,7 @@ from choices import REPORT_STATUSES
 from extensions import db
 from forms import HideProductForm
 from models import ContactEvent, Product, Report, User
+from security import back
 from services import moderation_service
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -67,7 +68,7 @@ def report_status(report_id):
         abort(400)
     moderation_service.set_report_status(report, status, current_user)
     flash("flash.report_updated", "success")
-    return redirect(request.referrer or url_for("admin.reports"))
+    return redirect(back("admin.reports"))
 
 
 @bp.route("/products")
@@ -97,14 +98,14 @@ def hide_product(product_id):
     form = HideProductForm()
     if not form.validate_on_submit():
         flash("err.required", "error")
-        return redirect(request.referrer or url_for("admin.products"))
+        return redirect(back("admin.products"))
     moderation_service.hide_product(product, form.reason.data, form.note.data)
     # Reports on this product that were still open are now handled.
     for report in product.reports:
         if report.status in ("new", "reviewing"):
             moderation_service.set_report_status(report, "handled", current_user)
     flash("flash.product_hidden", "success")
-    return redirect(request.referrer or url_for("admin.products"))
+    return redirect(back("admin.products"))
 
 
 @bp.route("/products/<int:product_id>/unhide", methods=["POST"])
@@ -113,7 +114,7 @@ def unhide_product(product_id):
     product = db.get_or_404(Product, product_id)
     moderation_service.unhide_product(product)
     flash("flash.product_unhidden", "success")
-    return redirect(request.referrer or url_for("admin.products"))
+    return redirect(back("admin.products"))
 
 
 @bp.route("/users")
@@ -142,4 +143,4 @@ def toggle_user(user_id):
         abort(400)
     moderation_service.set_user_active(user, not user.is_active)
     flash("flash.user_enabled" if user.is_active else "flash.user_disabled", "success")
-    return redirect(request.referrer or url_for("admin.users"))
+    return redirect(back("admin.users"))

@@ -28,7 +28,7 @@
       {% if product.main_image %}
         <img id="gallery-main-img" src="{{ url_for('media', filename=product.main_image.filename) }}"
              alt="{{ product.main_image.alt_text or product.title }}" width="1200" height="900"
-             onerror="this.parentElement.classList.add('img-failed'); this.remove();">
+             data-fallback=".gallery-main">
       {% endif %}
       <div class="badges">{{ status_badge(product) }}</div>
     </div>

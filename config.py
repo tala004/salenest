@@ -1,15 +1,19 @@
 """SaleNest settings. Secrets come from .env (see .env.example)."""
 import os
+from datetime import timedelta
 from pathlib import Path
 
 from dotenv import load_dotenv
+
+from security import load_secret_key
 
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
 
 class Config:
-    SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-change-me")
+    # A missing or example key is replaced by a random one kept in .secret_key.
+    SECRET_KEY = load_secret_key(os.environ.get("SECRET_KEY", ""), BASE_DIR / ".secret_key")
     SQLALCHEMY_DATABASE_URI = os.environ.get(
         "DATABASE_URL", f"sqlite:///{BASE_DIR / 'salenest.db'}"
     )
@@ -38,6 +42,14 @@ class Config:
     REMEMBER_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "0") == "1"
     REMEMBER_COOKIE_SECURE = SESSION_COOKIE_SECURE
+    REMEMBER_COOKIE_SAMESITE = "Lax"
+    REMEMBER_COOKIE_DURATION = timedelta(days=30)
+    PERMANENT_SESSION_LIFETIME = timedelta(days=30)
+
+    # Behind PythonAnywhere's proxy set TRUST_PROXY=1 so rate limits see the
+    # visitor's real address (X-Real-IP). Leave it off when running locally.
+    TRUST_PROXY = os.environ.get("TRUST_PROXY", "0") == "1"
+    RATELIMIT_ENABLED = True
 
     SITE_URL = os.environ.get("SITE_URL", "")  # used in WhatsApp messages if set
 

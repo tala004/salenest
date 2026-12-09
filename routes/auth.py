@@ -1,22 +1,16 @@
-from urllib.parse import urlparse
-
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
 from extensions import db
 from forms import LoginForm, RegisterForm
 from models import User
+from security import allow, safe_next
+
+# Checked against when the email is unknown, so a wrong email takes as long
+# as a wrong password (no hint about which emails have accounts).
+_DUMMY_HASH = User.make_hash("not-a-real-password")
 
 bp = Blueprint("auth", __name__)
-
-
-def _safe_next(target):
-    if not target:
-        return None
-    parsed = urlparse(target)
-    if parsed.scheme or parsed.netloc or not target.startswith("/"):
-        return None
-    return target
 
 
 @bp.route("/register", methods=["GET", "POST"])
@@ -24,6 +18,9 @@ def register():
     if current_user.is_authenticated:
         return redirect(url_for("sellers.dashboard"))
     form = RegisterForm()
+    if request.method == "POST" and not allow("register", 5, 60 * 60):
+        flash("err.too_many", "error")
+        return render_template("auth/register.html", form=form), 429
     if form.validate_on_submit():
         email = form.email.data.strip().lower()
         if User.query.filter_by(email=email).first():
@@ -45,8 +42,17 @@ def login():
         return redirect(url_for("sellers.dashboard"))
     form = LoginForm()
     if form.validate_on_submit():
-        user = User.query.filter_by(email=form.email.data.strip().lower()).first()
-        if user is None or not user.check_password(form.password.data):
+        email = form.email.data.strip().lower()
+        # Per visitor, and per account so one address can't be guessed at
+        # from many places at once.
+        if not (allow("login", 20, 15 * 60) and allow("login-email", 10, 15 * 60, extra=email)):
+            flash("err.too_many", "error")
+            return render_template("auth/login.html", form=form), 429
+        user = User.query.filter_by(email=email).first()
+        if user is None:
+            User.check_hash(_DUMMY_HASH, form.password.data)
+            flash("flash.login_failed", "error")
+        elif not user.check_password(form.password.data):
             flash("flash.login_failed", "error")
         elif not user.is_active:
             flash("flash.account_disabled", "error")
@@ -54,7 +60,7 @@ def login():
             login_user(user, remember=form.remember.data)
             flash("flash.logged_in", "success")
             default = url_for("admin.index") if user.is_admin else url_for("sellers.dashboard")
-            return redirect(_safe_next(request.args.get("next")) or default)
+            return redirect(safe_next(request.args.get("next")) or default)
     return render_template("auth/login.html", form=form)
 
 

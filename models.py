@@ -1,6 +1,10 @@
 """Database tables (6 in v1; favorites is deferred to phase 2)."""
 from datetime import datetime, timezone
 
+import hashlib
+import hmac
+
+from flask import current_app
 from flask_login import UserMixin
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -40,11 +44,27 @@ class User(UserMixin, db.Model):
     products = db.relationship("Product", back_populates="seller", lazy="dynamic",
                                cascade="all, delete-orphan")
 
+    @staticmethod
+    def make_hash(password):
+        return generate_password_hash(password)
+
+    @staticmethod
+    def check_hash(password_hash, password):
+        return check_password_hash(password_hash, password)
+
     def set_password(self, password):
-        self.password_hash = generate_password_hash(password)
+        self.password_hash = self.make_hash(password)
 
     def check_password(self, password):
-        return check_password_hash(self.password_hash, password)
+        return self.check_hash(self.password_hash, password)
+
+    def session_stamp(self):
+        """Short value that changes with the password; part of the login cookie."""
+        key = current_app.config["SECRET_KEY"].encode()
+        return hmac.new(key, self.password_hash.encode(), hashlib.sha256).hexdigest()[:16]
+
+    def get_id(self):
+        return f"{self.id}:{self.session_stamp()}"
 
     @property
     def is_admin(self):
