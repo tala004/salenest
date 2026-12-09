@@ -1,11 +1,32 @@
 {% extends 'base.html' %}
-{% from 'partials/macros.html' import field, checkbox with context %}
+{% from 'partials/macros.html' import field, field_errors, checkbox, avatar with context %}
 {% block title %}{{ t('dashboard.edit_profile') }}{% endblock %}
 {% block content %}
 <div class="form-page">
-  <h1>{{ t('dashboard.edit_profile') }}</h1>
-  <form method="post" class="card form-card" novalidate>
+  <div class="page-head">
+    <h1>{{ t('dashboard.edit_profile') }}</h1>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('sellers.profile', user_id=current_user.id) }}">{{ t('profile.view_public') }}</a>
+  </div>
+
+  <form method="post" action="{{ url_for('sellers.edit_profile') }}" enctype="multipart/form-data" class="card form-card" novalidate>
     {{ form.csrf_token }}
+
+    <fieldset class="avatar-settings {{ 'has-error' if form.avatar.errors }}">
+      <legend>{{ t('profile.photo') }}</legend>
+      <div class="avatar-row">
+        <span data-avatar-preview>{{ avatar(current_user, 'lg') }}</span>
+        <div class="avatar-controls">
+          <label class="btn btn-outline btn-sm" for="avatar">{{ t('profile.photo_choose') }}</label>
+          {{ form.avatar(id='avatar', accept='image/jpeg,image/png,image/webp', class='sr-only', **{'aria-describedby': 'avatar-hint'}) }}
+          <p class="hint" id="avatar-hint">{{ t('profile.photo_hint') }}</p>
+          {{ field_errors(form.avatar) }}
+          {% if current_user.avatar %}
+            <label class="check-inline small">{{ form.remove_avatar() }} {{ t('profile.photo_remove') }}</label>
+          {% endif %}
+        </div>
+      </div>
+    </fieldset>
+
     <div class="grid-2">
       {{ field(form.name, t('auth.name'), required=True) }}
       {{ field(form.city, t('product.city'), required=True) }}
@@ -38,5 +59,18 @@
       <a class="btn btn-ghost" href="{{ url_for('sellers.dashboard') }}">{{ t('action.cancel') }}</a>
     </div>
   </form>
+
+  <details class="card form-card password-box" {{ 'open' if open_password }}>
+    <summary>{{ t('profile.password_title') }}</summary>
+    <form method="post" action="{{ url_for('sellers.change_password') }}" novalidate>
+      {{ password_form.csrf_token }}
+      {{ field(password_form.current_password, t('profile.current_password'), required=True) }}
+      <div class="grid-2">
+        {{ field(password_form.new_password, t('profile.new_password'), t('auth.password_hint'), required=True) }}
+        {{ field(password_form.confirm_password, t('auth.confirm'), required=True) }}
+      </div>
+      <button type="submit" class="btn btn-primary">{{ t('profile.password_save') }}</button>
+    </form>
+  </details>
 </div>
 {% endblock %}

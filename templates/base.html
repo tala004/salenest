@@ -96,6 +96,7 @@
         <p class="muted">{{ t('site.tagline') }}</p>
       </div>
       <nav aria-label="{{ t('nav.footer') }}" class="footer-links">
+        <a href="{{ url_for('landing') }}">{{ t('nav.about') }}</a>
         <a href="{{ url_for('products.browse') }}">{{ t('nav.browse') }}</a>
         <a href="{{ url_for('safety') }}">{{ t('nav.safety') }}</a>
         <a href="{{ url_for('terms') }}">{{ t('nav.terms') }}</a>

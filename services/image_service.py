@@ -52,6 +52,16 @@ def save_upload(storage):
         return save_pil_image(img)
 
 
+def save_avatar(storage, side=512):
+    """Profile photo: same checks as product photos, centre-cropped to a square."""
+    validate_upload(storage)
+    with PILImage.open(storage.stream) as img:
+        img = ImageOps.exif_transpose(img)
+        img = img.convert("RGBA" if img.mode in ("RGBA", "LA", "P") else "RGB")
+        img = ImageOps.fit(img, (side, side), method=PILImage.LANCZOS)
+        return save_pil_image(img)
+
+
 def save_pil_image(img):
     folder = _upload_dir()
     name = f"{uuid.uuid4().hex}.webp"

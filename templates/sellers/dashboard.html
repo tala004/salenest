@@ -1,14 +1,17 @@
 {% extends 'base.html' %}
-{% from 'partials/macros.html' import price, status_badge with context %}
+{% from 'partials/macros.html' import price, status_badge, avatar with context %}
 {% block title %}{{ t('nav.dashboard') }}{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div>
+  <div class="dashboard-who">
+    <a href="{{ url_for('sellers.edit_profile') }}" title="{{ t('dashboard.edit_profile') }}">{{ avatar(current_user, 'md') }}</a>
+    <div>
     <h1>{{ t('dashboard.title', name=current_user.name) }}</h1>
     <p class="muted">
       <a href="{{ url_for('sellers.profile', user_id=current_user.id) }}">{{ t('dashboard.my_page') }}</a> ·
       <a href="{{ url_for('sellers.edit_profile') }}">{{ t('dashboard.edit_profile') }}</a>
     </p>
+    </div>
   </div>
   <a class="btn btn-primary" href="{{ url_for('products.new') }}">+ {{ t('nav.add_product') }}</a>
 </div>

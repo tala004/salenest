@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ dir }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SaleNest · {{ t('site.tagline') }}</title>
+  <meta name="description" content="{{ t('landing.sub') }}">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta property="og:title" content="SaleNest · {{ t('landing.title_1') }} {{ t('landing.title_2') }}">
+  <meta property="og:description" content="{{ t('landing.sub') }}">
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/salenest-app-icon-512.png') }}">
+  <script>
+    (function () {
+      var saved = localStorage.getItem('sn-theme');
+      var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+      document.documentElement.classList.add('js');
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
+</head>
+<body class="landing" data-copied="{{ t('share.copied') }}" data-err-network="{{ t('err.network') }}">
+  <a class="skip-link" href="#main">{{ t('a11y.skip') }}</a>
+
+  <div class="lp-bg" aria-hidden="true">
+    <span class="lp-blob lp-blob--teal"></span>
+    <span class="lp-blob lp-blob--coral"></span>
+    <span class="lp-blob lp-blob--butter"></span>
+  </div>
+
+  <header class="lp-header">
+    <div class="container lp-header-row">
+      <a class="brand" href="{{ url_for('landing') }}" aria-label="SaleNest">
+        <img class="brand-icon brand-icon--light" src="{{ url_for('static', filename='img/salenest-icon.svg') }}" alt="" width="40" height="40">
+        <img class="brand-icon brand-icon--dark" src="{{ url_for('static', filename='img/salenest-icon-dark.svg') }}" alt="" width="40" height="40">
+        <span class="brand-text">
+          <span class="brand-word"><span class="brand-sale">Sale</span><span class="brand-nest">Nest</span></span>
+          <span class="brand-ar">سيل نِست</span>
+        </span>
+      </a>
+      <nav class="lp-nav" aria-label="{{ t('nav.main') }}">
+        <a class="lp-nav-link" href="#how">{{ t('landing.nav_how') }}</a>
+        {% if current_user.is_authenticated %}
+          <a class="lp-nav-link" href="{{ url_for('admin.index') if current_user.is_admin else url_for('sellers.dashboard') }}">{{ t('nav.admin') if current_user.is_admin else t('nav.dashboard') }}</a>
+        {% else %}
+          <a class="lp-nav-link" href="{{ url_for('auth.login') }}">{{ t('nav.login') }}</a>
+        {% endif %}
+        {% if lang == 'ar' %}
+          <a href="{{ url_for('set_language', code='en') }}" lang="en" class="chip">English</a>
+        {% else %}
+          <a href="{{ url_for('set_language', code='ar') }}" lang="ar" class="chip">العربية</a>
+        {% endif %}
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="{{ t('nav.theme') }}" title="{{ t('nav.theme') }}">
+          <span class="theme-icon-light" aria-hidden="true">☾</span>
+          <span class="theme-icon-dark" aria-hidden="true">☀</span>
+        </button>
+        <a class="btn btn-primary btn-sm lp-enter" href="{{ url_for('products.index') }}">{{ t('landing.enter') }}</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    {# ---------- hero ---------- #}
+    <section class="container lp-hero">
+      <div class="lp-hero-text">
+        <p class="lp-eyebrow" data-reveal><span class="lp-dot" aria-hidden="true"></span>{{ t('landing.eyebrow') }}</p>
+        <h1 class="lp-title" data-reveal>
+          {{ t('landing.title_1') }}
+          <span class="lp-highlight">{{ t('landing.title_2') }}</span>
+        </h1>
+        <p class="lp-sub" data-reveal>{{ t('landing.sub') }}</p>
+        <div class="lp-ctas" data-reveal>
+          <a class="btn btn-primary lp-btn-lg" href="{{ url_for('products.index') }}">{{ t('landing.cta_browse') }} <span class="lp-arrow" aria-hidden="true">←</span></a>
+          <a class="btn lp-btn-coral lp-btn-lg" href="{{ url_for('products.new') if current_user.is_authenticated and not current_user.is_admin else url_for('auth.register') }}">{{ t('landing.cta_sell') }}</a>
+        </div>
+        <ul class="lp-perks" data-reveal>
+          <li>✓ {{ t('landing.perk_free') }}</li>
+          <li>✓ {{ t('landing.perk_direct') }}</li>
+          <li>✓ {{ t('landing.perk_bilingual') }}</li>
+        </ul>
+      </div>
+
+      <div class="lp-hero-art" aria-hidden="true">
+        <div class="lp-nest-ring"></div>
+        <img class="lp-hero-icon lp-hero-icon--light" src="{{ url_for('static', filename='img/salenest-icon.svg') }}" alt="" width="132" height="132">
+        <img class="lp-hero-icon lp-hero-icon--dark" src="{{ url_for('static', filename='img/salenest-icon-dark.svg') }}" alt="" width="132" height="132">
+        {% for p in showcase %}
+          <figure class="lp-float lp-float--{{ loop.index }}">
+            <img src="{{ url_for('media', filename='thumb_' ~ p.main_image.filename) }}" alt="" width="240" height="240" loading="{{ 'eager' if loop.index < 3 else 'lazy' }}">
+            <figcaption><span dir="auto">{{ p.title|truncate(22, True, '…') }}</span><b dir="ltr">{{ p.price_display }} {{ currency_symbols[p.currency] }}</b></figcaption>
+          </figure>
+        {% endfor %}
+        <span class="lp-spark lp-spark--1">✦</span>
+        <span class="lp-spark lp-spark--2">✦</span>
+        <span class="lp-spark lp-spark--3">●</span>
+      </div>
+    </section>
+
+    {# ---------- live numbers ---------- #}
+    <section class="container" aria-label="{{ t('landing.stats_label') }}">
+      <ul class="lp-stats" data-reveal>
+        <li><span class="lp-stat-num" data-count="{{ stats.products }}">{{ stats.products }}</span><span>{{ t('landing.stat_products') }}</span></li>
+        <li><span class="lp-stat-num" data-count="{{ stats.sellers }}">{{ stats.sellers }}</span><span>{{ t('landing.stat_sellers') }}</span></li>
+        <li><span class="lp-stat-num" data-count="{{ stats.cities }}">{{ stats.cities }}</span><span>{{ t('landing.stat_cities') }}</span></li>
+        <li><span class="lp-stat-num">0<small>%</small></span><span>{{ t('landing.stat_fees') }}</span></li>
+      </ul>
+    </section>
+
+    {# ---------- categories ribbon ---------- #}
+    {% if categories %}
+    <section class="lp-ribbon" aria-label="{{ t('home.categories') }}">
+      <div class="lp-ribbon-track">
+        {% for round in range(2) %}
+          <ul class="lp-ribbon-list" {{ 'aria-hidden=true' if round }}>
+            {% for c in categories %}
+              <li><a class="lp-cat lp-cat--{{ loop.index % 4 }}" href="{{ url_for('products.browse', category=c.slug) }}" {{ 'tabindex=-1' if round }}>{{ c.name(lang) }}</a></li>
+            {% endfor %}
+          </ul>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {# ---------- why ---------- #}
+    <section class="container lp-section">
+      <div class="lp-section-head" data-reveal>
+        <p class="lp-kicker">{{ t('landing.why_kicker') }}</p>
+        <h2>{{ t('landing.why_title') }}</h2>
+      </div>
+      <div class="lp-features">
+        <article class="lp-feature lp-tone-mint" data-reveal>
+          <span class="lp-feature-icon" aria-hidden="true">📍</span>
+          <h3>{{ t('landing.f_local') }}</h3>
+          <p>{{ t('landing.f_local_text') }}</p>
+        </article>
+        <article class="lp-feature lp-tone-peach" data-reveal>
+          <span class="lp-feature-icon" aria-hidden="true">💬</span>
+          <h3>{{ t('landing.f_direct') }}</h3>
+          <p>{{ t('landing.f_direct_text') }}</p>
+        </article>
+        <article class="lp-feature lp-tone-butter" data-reveal>
+          <span class="lp-feature-icon" aria-hidden="true">🧶</span>
+          <h3>{{ t('landing.f_handmade') }}</h3>
+          <p>{{ t('landing.f_handmade_text') }}</p>
+        </article>
+        <article class="lp-feature lp-tone-teal" data-reveal>
+          <span class="lp-feature-icon" aria-hidden="true">🛡️</span>
+          <h3>{{ t('landing.f_safe') }}</h3>
+          <p>{{ t('landing.f_safe_text') }}</p>
+        </article>
+      </div>
+    </section>
+
+    {# ---------- how it works ---------- #}
+    <section class="container lp-section" id="how">
+      <div class="lp-section-head" data-reveal>
+        <p class="lp-kicker">{{ t('landing.how_kicker') }}</p>
+        <h2>{{ t('landing.how_title') }}</h2>
+      </div>
+      <div class="lp-how">
+        <div class="lp-how-col" data-reveal>
+          <h3><span class="lp-pill lp-pill--teal">{{ t('landing.buyers') }}</span></h3>
+          <ol class="lp-steps">
+            <li><b>1</b><span>{{ t('landing.buy_1') }}</span></li>
+            <li><b>2</b><span>{{ t('landing.buy_2') }}</span></li>
+            <li><b>3</b><span>{{ t('landing.buy_3') }}</span></li>
+          </ol>
+        </div>
+        <div class="lp-how-col" data-reveal>
+          <h3><span class="lp-pill lp-pill--coral">{{ t('landing.sellers') }}</span></h3>
+          <ol class="lp-steps lp-steps--coral">
+            <li><b>1</b><span>{{ t('landing.sell_1') }}</span></li>
+            <li><b>2</b><span>{{ t('landing.sell_2') }}</span></li>
+            <li><b>3</b><span>{{ t('landing.sell_3') }}</span></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    {# ---------- final call ---------- #}
+    <section class="container lp-section">
+      <div class="lp-cta-band" data-reveal>
+        <img src="{{ url_for('static', filename='img/salenest-icon-dark.svg') }}" alt="" width="72" height="72" class="lp-cta-icon">
+        <div>
+          <h2>{{ t('landing.final_title') }}</h2>
+          <p>{{ t('landing.final_text') }}</p>
+        </div>
+        <div class="lp-ctas">
+          <a class="btn lp-btn-light lp-btn-lg" href="{{ url_for('products.index') }}">{{ t('landing.enter') }}</a>
+          <a class="btn lp-btn-outline-light lp-btn-lg" href="{{ url_for('auth.register') }}">{{ t('nav.sell') }}</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="lp-footer">
+    <div class="container lp-footer-row">
+      <strong class="brand-word"><span class="brand-sale">Sale</span><span class="brand-nest">Nest</span></strong>
+      <nav class="footer-links" aria-label="{{ t('nav.footer') }}">
+        <a href="{{ url_for('products.browse') }}">{{ t('nav.browse') }}</a>
+        <a href="{{ url_for('safety') }}">{{ t('nav.safety') }}</a>
+        <a href="{{ url_for('terms') }}">{{ t('nav.terms') }}</a>
+      </nav>
+      <p class="muted small">{{ t('site.tagline') }}</p>
+    </div>
+  </footer>
+
+  <div class="toast" role="status" aria-live="polite" data-toast hidden></div>
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/landing.js') }}" defer></script>
+</body>
+</html>

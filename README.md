@@ -14,7 +14,7 @@ source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env              # then set SECRET_KEY
 flask --app app seed --reset      # tables + demo data
-flask --app app run --debug       # http://127.0.0.1:5000
+flask --app app run --debug       # http://127.0.0.1:5000 (landing page; the market is /home)
 ```
 
 Demo accounts (development only):
@@ -52,14 +52,16 @@ static/js/app.js     menu, dark mode, contact reveal, share, previews
 uploads/             product photos (kept out of Git)
 seed.py              demo data (photos in seed_images/)
 seed_images/         real product photos used by seed.py
-tests/               26 functional tests
+tests/               35 functional tests
 ```
 
 ## قرارات تقنية · Technical notes
 
 - **Contact privacy:** phone, email and links are never in the HTML. A click sends a POST (with CSRF) that returns the value and records a `contact_events` row. WhatsApp opens `wa.me` with the ready message and the product link.
 - **Images:** the real type is checked with Pillow (JPG, PNG, WEBP only), max 5 MB each, max 4 per product, random names, resized to 1600 px plus a 480 px thumbnail, re-encoded as WEBP so EXIF/GPS data is dropped.
-- **Currency filter:** price range and price sorting only work after choosing a currency; prices are never converted.
+- **Currency filter:** the price range needs a chosen currency; price sorting without one sorts inside each currency (ILS, then USD, then JOD). Prices are never converted.
+- **Landing page:** `/` is a standalone landing page (templates/landing.html, static/css/landing.css, static/js/landing.js) with live numbers and the latest products; the market home is `/home`. Motion stops with `prefers-reduced-motion`.
+- **Seller profile:** sellers edit their details, upload a square profile photo (same checks as product photos) and change their password. New columns are added to an existing database on start-up (`upgrade_schema` in app.py), so no re-seed is needed.
 - **Filters in the URL:** every filter, sort and page is a query parameter, so a search can be shared.
 - **Moderation:** admins hide a listing (never delete), record an internal note and a general reason that the seller sees; disabling an account hides its listings and logs it out.
 - **Reports** need no account: a random browser token (cookie) prevents duplicate open reports.

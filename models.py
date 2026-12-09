@@ -20,6 +20,7 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.String(256), nullable=False)
     city = db.Column(db.String(40), nullable=False)
     bio = db.Column(db.Text, default="")
+    avatar = db.Column(db.String(64))   # profile photo filename in uploads/ (optional)
 
     phone = db.Column(db.String(20), default="")
     whatsapp = db.Column(db.String(20), default="")
