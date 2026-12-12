@@ -285,3 +285,28 @@ def test_translation_files_have_same_keys():
     ar = json.loads((base / "ar.json").read_text(encoding="utf-8"))
     en = json.loads((base / "en.json").read_text(encoding="utf-8"))
     assert set(ar) == set(en)
+
+
+# ---------- landing calls to action ----------
+
+def _cta_band(html):
+    return html[html.index('class="lp-cta-band'):html.index("</section>", html.index('class="lp-cta-band'))]
+
+
+def test_landing_start_selling_links(client, db):
+    band = _cta_band(client.get("/").data.decode())
+    assert 'href="/home"' in band          # Enter the market
+    assert 'href="/register"' in band      # Start selling, logged out
+    make_user()
+    login(client)
+    html = client.get("/").data.decode()
+    assert 'href="/product/new"' in _cta_band(html)
+    assert html.count('href="/product/new"') >= 2   # hero button too
+    assert client.get("/product/new").status_code == 200
+
+
+def test_landing_cta_band_decoration_does_not_block_clicks():
+    from pathlib import Path
+    css = (Path(__file__).resolve().parents[1] / "static/css/landing.css").read_text(encoding="utf-8")
+    rule = css[css.index(".lp-cta-band::before"):]
+    assert "pointer-events: none" in rule[:rule.index("}")]

@@ -10,6 +10,7 @@ import os
 import click
 from flask import (Flask, abort, flash, redirect, render_template, request,
                    send_from_directory, session, url_for)
+from flask_login import current_user
 from flask_wtf.csrf import CSRFError
 from markupsafe import Markup
 from werkzeug.exceptions import RequestEntityTooLarge
@@ -100,8 +101,15 @@ def register_template_helpers(app):
                     args[k] = v
             return url_for(request.endpoint, **(request.view_args or {}), **args)
 
+        def sell_url():
+            """Where every "Start selling" button goes: sellers straight to a new
+            listing, admins to their panel, visitors to seller sign-up."""
+            if current_user.is_authenticated:
+                return url_for("admin.index") if current_user.is_admin else url_for("products.new")
+            return url_for("auth.register")
+
         return {
-            "t": t, "t_err": t_err, "lang": lang,
+            "t": t, "t_err": t_err, "lang": lang, "sell_url": sell_url,
             "dir": "rtl" if lang == "ar" else "ltr",
             "currency_symbols": CURRENCY_SYMBOLS, "url_with": url_with,
             "csp_nonce": csp_nonce,
