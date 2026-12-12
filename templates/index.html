@@ -37,7 +37,7 @@
   {% else %}
     <div class="empty-state">
       <p>{{ t('home.empty') }}</p>
-      <a class="btn btn-primary" href="{{ url_for('auth.register') }}">{{ t('nav.sell') }}</a>
+      <a class="btn btn-primary" href="{{ sell_url() }}">{{ t('nav.sell') }}</a>
     </div>
   {% endif %}
 </section>
@@ -50,7 +50,7 @@
   <div class="how-card card">
     <h2>{{ t('home.how_sell') }}</h2>
     <p class="muted">{{ t('home.how_sell_text') }}</p>
-    <a class="btn btn-primary" href="{{ url_for('auth.register') }}">{{ t('nav.sell') }}</a>
+    <a class="btn btn-primary" href="{{ sell_url() }}">{{ t('nav.sell') }}</a>
   </div>
 </section>
 {% endblock %}

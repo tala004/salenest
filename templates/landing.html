@@ -77,7 +77,7 @@
         <p class="lp-sub" data-reveal>{{ t('landing.sub') }}</p>
         <div class="lp-ctas" data-reveal>
           <a class="btn btn-primary lp-btn-lg" href="{{ url_for('products.index') }}">{{ t('landing.cta_browse') }} <span class="lp-arrow" aria-hidden="true">←</span></a>
-          <a class="btn lp-btn-coral lp-btn-lg" href="{{ url_for('products.new') if current_user.is_authenticated and not current_user.is_admin else url_for('auth.register') }}">{{ t('landing.cta_sell') }}</a>
+          <a class="btn lp-btn-coral lp-btn-lg" href="{{ sell_url() }}">{{ t('landing.cta_sell') }}</a>
         </div>
         <ul class="lp-perks" data-reveal>
           <li>✓ {{ t('landing.perk_free') }}</li>
@@ -193,7 +193,7 @@
         </div>
         <div class="lp-ctas">
           <a class="btn lp-btn-light lp-btn-lg" href="{{ url_for('products.index') }}">{{ t('landing.enter') }}</a>
-          <a class="btn lp-btn-outline-light lp-btn-lg" href="{{ url_for('auth.register') }}">{{ t('nav.sell') }}</a>
+          <a class="btn lp-btn-outline-light lp-btn-lg" href="{{ sell_url() }}">{{ t('nav.sell') }}</a>
         </div>
       </div>
     </section>

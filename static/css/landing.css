@@ -188,7 +188,9 @@
 .lp-cta-band::before {
   content: ""; position: absolute; width: 320px; height: 320px; border-radius: 50%;
   inset-block-start: -160px; inset-inline-end: -80px; background: rgba(255, 255, 255, .08);
+  pointer-events: none; /* decoration only: it sits over the buttons and used to swallow clicks */
 }
+.lp-cta-band > * { position: relative; z-index: 1; }
 @media (min-width: 860px) { .lp-cta-band { grid-template-columns: auto 1fr auto; padding: 2.25rem 2.5rem; } }
 .lp-cta-band h2 { font-size: 1.6rem; font-weight: 800; margin: 0 0 .25rem; }
 .lp-cta-band p { margin: 0; opacity: .9; }
